@@ -1,3 +1,5 @@
+> **个人定制版分支**：本分支用于发布 DeepWrite 1.9.2 个人版，包含双对话、个人插件、历史会话优化及 MCP 同作品并发补丁。完整 Windows 包、启动方式和构建材料见 [PERSONAL.md](./PERSONAL.md)。下方保留上游项目说明。
+
 # DeepWrite
 
 **English** · [中文](./README.zh-CN.md) · [Download](https://github.com/swjybky/deepwrite/releases)
