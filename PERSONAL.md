@@ -1,92 +1,57 @@
-# DeepWrite 1.9.2 个人定制版
+# DeepWrite 1.9.5 个人定制版
 
-这是 `zxh1463114801-bot` 维护的个人定制发行版，基于上游 `swjybky/deepwrite` 的 `v1.9.2`，分支为 `personal-custom`。
+版本：**1.9.5-personal.20261201**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
 
-## 下载与启动
+## 启动
 
-在本仓库 Releases 下载 `DeepWrite-1.9.2-personal.20261130-win-x64.zip`，完整解压后运行 **`Start-DeepWrite.cmd`**。完整包包含 Electron、定制应用和个人插件，无需另外安装 Node.js。
+完整解压 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`，运行 **Start-DeepWrite.cmd**。完整包包含 Electron、应用、插件宿主和五个个人插件，无需另装 Node.js。启动前正常退出其他 DeepWrite 窗口，避免单实例机制转交给旧进程。
 
-启动脚本会为这次启动指定随包插件宿主和插件目录。直接打开 `DeepWrite.exe` 会沿用原来的个人插件路径，不能保证加载随包插件。启动前请正常退出其他 DeepWrite 窗口；单实例机制可能将新窗口转交给已运行的版本。
+标准用户目录和用户自选作品目录继续由 DeepWrite 管理。完整包不包含私人作品、会话、模型密钥、同步凭据或外部智能体授权。默认启用 dual-chat、writing-timer、history-list-recovery；focus-mode 和 history-retention 按需开启。现有安装升级保留原插件开关与插件存储。
 
-设置和作品仍由 DeepWrite 保存在标准用户目录或用户选择的工作区。这个免安装包不把用户数据强制迁入解压目录。首次使用需自行配置模型和外部智能体授权。
+## 已迁移的定制
 
-## 相比上游 1.9.2，我修改了什么
+| 定制 | 1.9.5 行为 |
+| --- | --- |
+| 双对话 | 同作品并排对话一、对话二，历史和草稿独立，关闭时保存两侧，MCP 可指定侧别 |
+| 外部 MCP | 保留 29 个工具，包括 get_long_structure、manage_long_structure、list_conversations、read_conversation |
+| 文档并发 | 内置和多个外部智能体可处理不同文档；同文件旧修订、未保存草稿仍受保护 |
+| 长篇结构 | 查询与批量修改分卷、剧情、章卡、事件、伏笔、人物和世界观，保留影响确认与回滚保护 |
+| 历史性能 | 大详情使用 Worker 解码，保留容量与取消保护，外部任务状态避免深监听 |
+| 历史恢复 | 加载失败后恢复轻量历史列表，原始会话不删除 |
+| 个人插件 | 插件宿主、番茄钟、可选专注模式和历史清理 |
+| 后台与同步 | 关闭后台节流，保留默认关闭的个人设备同步及清单读取优化 |
 
-对比基线是上游 `v1.9.2`；以下列的是本个人版在该版本之上的定制，不代表与上游后续版本的比较。
+保留官方 1.9.5 历史格式的 dwPreset 和 proposalOutcomes 字段。整部作品或资料库删除、还原点回滚、全局团队变更和重启仍保留运行状态保护。
 
-| 项目 | 上游 1.9.2 | 本个人定制版 |
-| --- | --- | --- |
-| 同作品双对话 | 工作台以当前单个对话为主 | 增加“对话一 / 对话二”并排显示，可同时查看创作内容；MCP 能识别并定向操作两个对话。 |
-| 外部 MCP 并发 | 内置智能体运行时，整书级占用检查会阻止外部写入 | 解除普通写入的整书级阻塞，内置智能体与多个外部智能体可同时处理同一作品的不同文档、章卡或条目。 |
-| 长篇结构工具 | 原版 25 个外部控制工具 | 增加 `get_long_structure`、`manage_long_structure`，支持分卷、剧情、章卡、事件、伏笔、人物和世界观的查询与批量管理；结合双对话扩展，随包 MCP 共 29 个工具。 |
-| 大型历史会话 | 原版历史详情加载与界面刷新流程 | 增加 Worker 解码和按需物化，并调整会话刷新逻辑，改善大型历史打开、切换时的界面卡顿。 |
-| 历史加载失败恢复 | 沿用原版历史入口 | 增加历史列表恢复插件：上次会话加载失败时恢复列表，保留原始会话，允许切换其他历史。 |
-| 个人插件与写作计时 | 原版应用功能 | 增加随包个人插件宿主和插件开关；默认启用双对话、可调时长的写作番茄钟、历史列表恢复。 |
-| 可选辅助插件 | 原版界面与历史管理 | 随包提供轻量专注模式、按时间预览并清理历史对话的插件，二者默认关闭，按需启用。 |
-| 后台运行 | 按保活状态控制 Electron 后台节流 | 调整为关闭页面后台节流，改善窗口置于后台时长任务的连续运行。 |
-| 私有设备同步 | 原版同步流程 | 保留个人设备自动同步定制，并优化同步清单读取；默认关闭，需要自行配置，仍有原有服务器兼容性限制。 |
+## MCP
 
-**并发保护仍然保留：**同一文件的版本冲突与未保存草稿保护继续生效；整部作品或资料库删除、还原点回滚、全局团队变更和重启仍受运行状态保护。这里的并发能力针对不同文档，不代表允许互相覆盖同一文件。
+支持批处理入口的客户端可直接运行完整路径 MCP.cmd。使用可执行入口时，将 DeepWrite.exe 作为 command，personal/plugins/dual-chat/mcp.cjs 作为参数，设置 ELECTRON_RUN_AS_NODE=1 与 DEEPWRITE_DUAL_NATIVE_BRIDGE=完整路径/resources/app.asar/out/main/extras/external-control/bridge-entry.js。先启动应用并按实际客户端批准授权。
 
-默认启用 `dual-chat`、`writing-timer`、`history-list-recovery`，可在个人插件界面调整开关。私有同步代码保留原来的受限服务器形状，发行包不提供同步连接信息，不能保证兼容任意 WebDAV 服务。
+## 重建
 
-## 外部 MCP
+公开官方源码截至本次查询仍标记 1.9.2，因此不将该源码声称为 1.9.5。此次使用安装包内的真实 1.9.5 应用与运行时，逐项迁移个人 1.9.2 的编译后定制。直接 pnpm build 仍仅构建参考源码。
 
-客户端支持启动 `.cmd` 时，可将完整路径 `MCP.cmd` 作为服务命令；需要可执行程序的客户端可以使用：
+personal/customizations.json.gz 是压缩 UTF-8 JSON，含定制覆盖文件、插件与迁移参考；每项有路径、SHA-256 和 Base64 内容。personal/manifest.json 固定官方安装包、原版 ASAR、定制 ASAR、全部应用文件和运行时白名单的哈希。提取材料：
 
-```json
-{
-  "command": "C:/path/to/DeepWrite/DeepWrite.exe",
-  "args": ["C:/path/to/DeepWrite/personal/plugins/dual-chat/mcp.cjs"],
-  "env": {
-    "ELECTRON_RUN_AS_NODE": "1",
-    "DEEPWRITE_DUAL_NATIVE_BRIDGE": "C:/path/to/DeepWrite/resources/app.asar/out/main/extras/external-control/bridge-entry.js"
-  }
-}
-```
+    node tools/personal-package.mjs --materials C:/build/personal-materials
 
-先通过 `Start-DeepWrite.cmd` 启动应用，然后在设置中开启外部智能体操作，并按应用提示批准实际客户端。授权文件不随包分发。
+从未修改的官方 1.9.5 app.asar 重建（输出目录必须不存在）：
 
-## 仓库中的源码与构建材料
+    node tools/personal-package.mjs --base-asar C:/original/resources/app.asar --out C:/build/rebuilt --asar-module C:/dependencies/@electron/asar/lib/asar.js
 
-仓库保留上游 1.9.2 的源码历史。当前个人定制主要通过编译后补丁和独立插件实现，尚未全部迁移回上游 TypeScript 源码；直接运行上游 `pnpm build` 不会产生这个定制版。
+本次使用 @electron/asar 4.3.4。不同 ASAR 工具版本可能生成不同容器字节，文件白名单和内容哈希仍须一致。组装与验证完整目录：
 
-`personal/customizations.json.gz` 保存 14 个应用覆盖文件、个人插件源文件和原有补丁脚本。它是压缩的 UTF-8 JSON，每个文件包含路径、SHA256 和 Base64 内容；不是运行配置。`personal/manifest.json` 固定基线、应用、运行时和载荷哈希。
+    node tools/personal-package.mjs --runtime C:/original/DeepWrite --app-asar C:/build/rebuilt/app.asar --out C:/build/DeepWrite-Personal
+    node tools/personal-package.mjs --verify C:/build/DeepWrite-Personal
 
-用 Node.js 24 或更高版本提取全部材料：
+## 验证与边界
 
-```powershell
-node tools/personal-package.mjs --materials C:/build/personal-materials
-```
+已验证实际插件 Node 回归、真实新版 Core 并发与修订保护、Worker 加载及新历史字段、全应用模块链接，以及隔离 Electron 的双侧并发、MCP 操作、草稿保存和关闭重开。准确计数和结果见 personal/manifest.json 的 verification 与交付目录验证报告。
 
-其中 `patch-sources/apply.js` 是原始历史构建参考，依赖旧版和定制版解包树，不能单独重放。发布时采用完整覆盖层重建，不要求这些历史目录。
+私有同步依赖原有受限服务端形状；本次验证保留代码与默认关闭状态，没有连接真实同步端执行同步。模型验收使用合成响应，不代表所有第三方模型供应商都已实测。公开包不携带本机账号或运行授权。
 
-从上游 Windows 1.9.2 原版 `app.asar` 重建应用，使用仓库现有的 Electron Builder/ASAR 依赖：
+上游自动更新可能覆盖个人定制。后续更新继续使用个人版；回退时正常关闭应用，再恢复升级前备份的程序及插件代码。现有作品与用户配置不由回退脚本覆盖。
 
-```powershell
-pnpm install --frozen-lockfile
-node tools/personal-package.mjs --base-asar C:/original/resources/app.asar --out C:/build/rebuilt
-```
+## 许可证
 
-该命令核对原版 SHA256，并验证重建后全部应用文件。ASAR 工具版本不同可能产生不同的容器哈希；需要相同容器字节时使用 `--asar-module` 指定 `@electron/asar` 4.3.4 的模块路径。正式发布使用与已部署应用相同的校验归档。
-
-从经过校验的应用归档和上游原版运行时组装完整目录：
-
-```powershell
-node tools/personal-package.mjs --runtime C:/original/DeepWrite --app-asar C:/verified/app.asar --out C:/build/DeepWrite-Personal
-node tools/personal-package.mjs --verify C:/build/DeepWrite-Personal
-```
-
-输出目录必须不存在。组装采用文件白名单，保留 Electron、Chromium、上游许可证与第三方声明。校验会拒绝多余文件、被改动的运行时、错误应用归档及意外插件状态。
-
-## 验证与更新
-
-现有并发补丁已通过 30 项入口、渲染器和描述测试、14 项实际存储并发回归、26 项隔离 Electron/MCP 检查及 29 工具协议检查。大型会话、私有同步等既有定制没有在本次发布中重新全面验收。
-
-构建产物附 SHA256 清单。公开材料只包含程序、插件代码及合成验证的汇总，不含私人作品、聊天记录、模型密钥、同步密码、插件存储、运行授权或本机日志。
-
-后续更新请从本仓库获取个人版。上游更新可能替换应用归档，从而覆盖个人定制。回退时关闭应用，恢复备份的程序目录；需要保留的数据由 DeepWrite 原有用户目录管理。
-
-## 许可证与来源
-
-原项目的 `LICENSE`、`NOTICE`、`LICENSES/Apache-2.0.txt` 和 Electron/Chromium 声明随包保留。上游材料和第三方组件继续受各自许可证约束；个人定制没有替换这些条款。
+保留上游 LICENSE、NOTICE、LICENSES/Apache-2.0.txt 及 Electron/Chromium 第三方声明，遵守原有许可证。定制材料维护于 personal-custom 分支；1.9.5 完整包尚未发布远程 Release。

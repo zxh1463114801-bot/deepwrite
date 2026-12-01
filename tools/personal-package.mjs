@@ -188,7 +188,9 @@ function verifyPackage(root, payload) {
 
 async function rebuildArchive(base, output, payload, asarModule) {
   if (hash(readFileSync(base)) !== manifest.baseAsarSha256) {
-    throw new Error("Expected the unmodified upstream Windows 1.9.2 app.asar");
+    throw new Error(
+      `Expected the unmodified upstream Windows ${manifest.upstreamVersion} app.asar`
+    );
   }
   const require = createRequire(import.meta.url);
   let asar;
