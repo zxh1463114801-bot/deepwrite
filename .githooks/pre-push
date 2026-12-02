@@ -3,6 +3,7 @@ set -eu
 
 protected_ref=refs/heads/tavern
 protected_root=21b910c22274b33f6ab44024620853bf025873d8
+authorized_publication=$(git config --local --get deepwrite.authorizedTavernPublication || true)
 
 reject() {
   printf '%s\n' "酒馆分支及其预设只允许保存在本地，已停止推送 ${local_ref}。" >&2
@@ -22,6 +23,14 @@ fi
 
 while read -r local_ref local_oid remote_ref remote_oid; do
   [ "$local_ref" != "(delete)" ] || continue
+  # Record the user's reviewed publication as one exact commit to their fork.
+  if [ "${2-}" = 'https://github.com/zxh1463114801-bot/deepwrite.git' ] &&
+    [ -n "$authorized_publication" ] &&
+    [ "$local_ref" = "$protected_ref" ] &&
+    [ "$remote_ref" = "$protected_ref" ] &&
+    [ "$local_oid" = "$authorized_publication" ]; then
+    continue
+  fi
   [ "$local_ref" != "$protected_ref" ] && [ "$remote_ref" != "$protected_ref" ] || reject
   if ! commit=$(git rev-parse --verify --quiet "$local_oid^{commit}"); then
     continue
