@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "name": "DeepWrite Personal",
-  "version": "1.9.5-personal.20261201",
+  "name": "DeepWrite Personal (tavern)",
+  "version": "1.9.5-personal.tavern.20261202.2",
   "upstreamVersion": "1.9.5",
   "upstreamCommit": null,
   "referenceSourceCommit": "f1541bc12ac4b8d253cc9814c1b5e1349fbb48ce",
@@ -11,9 +11,9 @@
   "arch": "x64",
   "electronVersion": "42.5.0",
   "baseAsarSha256": "36f00409eb101663604252722e6d177c4756b7de9d444128c6aca1eab5416527",
-  "appAsarSha256": "5f2cc687b367feb4be2fd5d68fc74d3c35054486bf40d152cddedc9a4fae41e6",
-  "payloadSha256": "234dd7616b0af67bdc1fa5d6ee67979615ab46e8bd725c9a16373166e7a1668d",
-  "payloadFiles": 52,
+  "appAsarSha256": "63d0556e2b4d9cc1aee87486ecc079fc9ffb4d09e00b47f2d52a750dcd97bedc",
+  "payloadSha256": "5ed1c2b637869704a8f5c3b1bf3db310adcca639da48549874475db04cd29c0c",
+  "payloadFiles": 67,
   "enabledPlugins": ["dual-chat", "writing-timer", "history-list-recovery"],
   "availablePlugins": [
     "dual-chat",
@@ -121,7 +121,7 @@
     },
     {
       "path": "out/main/chunks/src-CMVoedQd.js",
-      "sha256": "b2ed70f80add903d6e69bd4ea2ebaa763f2e1ff1c060a4df65c3c172cf6df49d"
+      "sha256": "91638df6e532b8d98af056543e9a97b93f9656328bca1e92d909d04bac6d6871"
     },
     {
       "path": "out/main/chunks/src-CbaRAUHk.js",
@@ -129,7 +129,7 @@
     },
     {
       "path": "out/main/chunks/src-LuL8I9Sf.js",
-      "sha256": "03c5e635575f85c3c4f57befb43fbe94fc3e0677c9cbb69acce7bb84f051673b"
+      "sha256": "1d58057b4f2b87f81ac1d4e9c315f2b2f5a1728bbf7a3086bb5e2e4ce62df985"
     },
     {
       "path": "out/main/chunks/src-cfcm8VDO.js",
@@ -165,7 +165,7 @@
     },
     {
       "path": "out/main/index.js",
-      "sha256": "0925929a4be9c31f81b302d348cfe099e2d65b0bf92dea9f55782d79d93a529d"
+      "sha256": "8d948a443a5268611071ef36117f8ac7dac1ec6ce4bf87a6df9b0bd2bd3bd6c8"
     },
     {
       "path": "out/main/utilities/agent-entry.js",
@@ -177,7 +177,7 @@
     },
     {
       "path": "out/main/utilities/core-entry.js",
-      "sha256": "7990b0dbfdcd0c2846e236e309e025c12a1b61c24e4c84fdd9e511c9b39ca875"
+      "sha256": "b1e8c31f612c79031c593ddfeabf8fdf0decefc97f7dd0f17faa7317f3d181c1"
     },
     {
       "path": "out/main/utilities/storage-migration-entry.js",
@@ -537,7 +537,7 @@
     },
     {
       "path": "out/renderer/assets/DwPresetWorkbenchPage-D-FcR54D.js",
-      "sha256": "218d30641f97d64802252b38c1977edb64333bff1ca37eed952572fdaca12aaf"
+      "sha256": "79ce4641cac4ce13c34d057117201626f6c566941a256d64e9a2859a56408d26"
     },
     {
       "path": "out/renderer/assets/EditorFindReplacePanel-DXD6ZSVk.js",
@@ -2328,9 +2328,23 @@
     "missingModuleLinks": 0,
     "newUndefinedSymbols": 0,
     "isolatedRendererErrors": 0,
-    "implementationRetestedForThisRelease": true,
+    "implementationRetestedForThisRelease": false,
     "privateSyncLiveTested": false,
-    "realModelProvidersTested": false
+    "realModelProvidersTested": false,
+    "tavernCompiledChecks": 12,
+    "tavernUnitTests": 69,
+    "tavernIsolatedElectronChecks": 16,
+    "tavernCompiledJsFiles": 400,
+    "tavernMissingModuleLinks": 0,
+    "tavernNewUndefinedSymbols": 0,
+    "tavernRealModelTested": true,
+    "tavernPresetE2eCases": 2,
+    "tavernPresetE2eRequests": 2,
+    "tavernFullCheckPassed": true,
+    "tavernPassedTests": 7437,
+    "tavernPreexistingSkippedTests": 19,
+    "tavernFailedTests": 0
   },
-  "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins."
+  "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins. Existing unprefixed verification counts and flags refer to the personal baseline; tavern-prefixed fields describe this build. Tavern macros support ordered variables, lazy conditions, profile-persistent state, parent history/model context and random/date/format operations; preview and test state are isolated. The user explicitly authorized publication of this version to zxh1463114801-bot/deepwrite on 2026-12-02. Application and customization payload hashes are unchanged by publication metadata updates.",
+  "localOnly": false
 }

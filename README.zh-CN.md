@@ -1,8 +1,8 @@
 # DeepWrite 1.9.5 个人定制版
 
-`personal-custom` 分支保存 **1.9.5-personal.20261201**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，从个人 1.9.2 版本逐项迁移定制。
+`tavern` 分支保存 **1.9.5-personal.tavern.20261202.2**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，保留个人定制，并加入酒馆预设转换与运行宏。
 
-完整包为 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。详细重建与验证说明见 [PERSONAL.md](./PERSONAL.md)。本分支包含构建材料；1.9.5 完整包尚未发布到 Releases。
+完整包为 `DeepWrite-1.9.5-personal.tavern.20261202.2-win-x64.zip`，见[版本下载页](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-tavern-20261202.2)。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。重建说明见 [PERSONAL.md](./PERSONAL.md)，酒馆兼容范围见 [TAVERN.md](./TAVERN.md)。
 
 保留同作品双对话、29 个外部 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、个人插件、后台运行和默认关闭的私有同步。保留官方 1.9.5 的新增历史字段，包括提案处理结果。
 
@@ -96,11 +96,11 @@ DeepWrite 支持：
 
 前往 [GitHub Releases](https://github.com/swjybky/deepwrite/releases)，下载与你的系统和处理器匹配的测试安装包：
 
-| 系统 | 安装包 |
-| --- | --- |
-| Windows x64 | `DeepWrite-<version>-win-x64-test.exe` |
+| 系统                | 安装包                                   |
+| ------------------- | ---------------------------------------- |
+| Windows x64         | `DeepWrite-<version>-win-x64-test.exe`   |
 | macOS Apple Silicon | `DeepWrite-<version>-mac-arm64-test.dmg` |
-| macOS Intel | `DeepWrite-<version>-mac-x64-test.dmg` |
+| macOS Intel         | `DeepWrite-<version>-mac-x64-test.dmg`   |
 
 Windows 用户运行 `.exe` 并按安装向导完成安装。
 
@@ -135,6 +135,10 @@ pnpm dev       # 启动桌面端开发环境
 pnpm build     # 构建生产版本
 pnpm verify    # 运行格式、类型、边界、测试与构建校验
 ```
+
+### Windows 文件系统安全测试
+
+完整测试会创建真实的文件和目录符号链接。Windows 需要启用开发者模式，或从管理员终端运行检查；缺少权限时，Node 会在创建测试夹具时返回 `EPERM`，安全断言尚未执行。源码使用 LF 换行，`.gitattributes` 会在检出时固定这一约定。
 
 ### macOS Codex 的桌面启动限制
 

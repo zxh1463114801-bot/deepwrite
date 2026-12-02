@@ -1,8 +1,8 @@
 # DeepWrite 1.9.5 个人定制版
 
-`personal-custom` 分支保存 **1.9.5-personal.20261201**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，从个人 1.9.2 版本逐项迁移定制。
+`tavern` 分支保存 **1.9.5-personal.tavern.20261202.2**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，保留个人定制，并加入酒馆预设转换与运行宏。
 
-完整包为 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。详细重建与验证说明见 [PERSONAL.md](./PERSONAL.md)。本分支包含构建材料；1.9.5 完整包尚未发布到 Releases。
+完整包为 `DeepWrite-1.9.5-personal.tavern.20261202.2-win-x64.zip`，见[版本下载页](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-tavern-20261202.2)。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。重建说明见 [PERSONAL.md](./PERSONAL.md)，酒馆兼容范围见 [TAVERN.md](./TAVERN.md)。
 
 保留同作品双对话、29 个外部 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、个人插件、后台运行和默认关闭的私有同步。保留官方 1.9.5 的新增历史字段，包括提案处理结果。
 
@@ -96,11 +96,11 @@ Models added through the official site entry send `X-DeepWrite-Session-ID`, keep
 
 Go to [GitHub Releases](https://github.com/swjybky/deepwrite/releases) and download the test installer matching your OS and processor:
 
-| Platform | Installer |
-| --- | --- |
-| Windows x64 | `DeepWrite-<version>-win-x64-test.exe` |
+| Platform            | Installer                                |
+| ------------------- | ---------------------------------------- |
+| Windows x64         | `DeepWrite-<version>-win-x64-test.exe`   |
 | macOS Apple Silicon | `DeepWrite-<version>-mac-arm64-test.dmg` |
-| macOS Intel | `DeepWrite-<version>-mac-x64-test.dmg` |
+| macOS Intel         | `DeepWrite-<version>-mac-x64-test.dmg`   |
 
 On Windows, run the `.exe` and follow the installer.
 
@@ -135,6 +135,10 @@ pnpm dev       # Start the desktop development environment
 pnpm build     # Build the production app
 pnpm verify    # Run formatting, type, boundary, test, and build checks
 ```
+
+### Windows file-system security tests
+
+The full test suite creates real file and directory symbolic links. On Windows, enable Developer Mode or run the checks in an administrator terminal. Without this permission, Node returns `EPERM` while creating the fixtures, before the security assertions run. Source files use LF line endings, enforced by `.gitattributes` during checkout.
 
 ## Build Test Installers
 

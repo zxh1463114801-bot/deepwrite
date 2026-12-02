@@ -1,0 +1,37 @@
+{
+  "name": "酒馆宏验证",
+  "prompts": [
+    {
+      "identifier": "main",
+      "role": "system",
+      "content": "{{setvar::voice::清晰}}{{setvar::enabled::true}}{{if .enabled}}宏验证：{{getvar::voice}}|{{incvar::calls}}|{{incglobalvar::runs}}|{{roll::1d1}}{{/if}}\n{{char}}/{{user}}\n{{description}}\n{{scenario}}\n{{input}}\n{{random::灯塔::港口}}/{{pick::风::雨}}/{{datetimeformat::YYYY-MM-DD}}\n{{lastMessage}}|{{model}}"
+    },
+    {
+      "identifier": "worldInfoBefore",
+      "marker": true
+    },
+    {
+      "identifier": "chatHistory",
+      "marker": true
+    }
+  ],
+  "prompt_order": [
+    {
+      "character_id": 100001,
+      "order": [
+        {
+          "identifier": "main",
+          "enabled": true
+        },
+        {
+          "identifier": "worldInfoBefore",
+          "enabled": true
+        },
+        {
+          "identifier": "chatHistory",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

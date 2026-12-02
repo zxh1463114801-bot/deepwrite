@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "cases": [
+    {
+      "id": "local-quill",
+      "coreSchemaAccepted": true,
+      "sourceAndCoreConversionEqual": true,
+      "mainAndRendererEqual": true,
+      "compiledSystemChars": 8624,
+      "allSixWorldFieldsBound": true,
+      "nextCompilationUsesNewWorld": true,
+      "remainingMacroHeads": [],
+      "warnings": [
+        "按写作上下文适配：描述与性格近似绑定 DW 人物整段，场景近似绑定 DW 世界状态；不是原生字段等价。",
+        "nsfw 的 assistant 角色已转为文本标签，不保证等价。",
+        "jailbreak 的 user 角色已转为文本标签，不保证等价。",
+        "b3c33811-5fb4-440d-9aa0-519cd4c4a2b7 的 assistant 角色已转为文本标签，不保证等价。",
+        "InertiaWaaagh 的 assistant 角色已转为文本标签，不保证等价。",
+        "标记 personaDescription 无 DW 上下文来源，已明确忽略。",
+        "重复 characters 标记已合并。",
+        "重复 entries 标记已合并。",
+        "标记 dialogueExamples 无 DW 上下文来源，已明确忽略。",
+        "a67aff5c-1f3d-48b3-8ea5-9e1cb04d6881 的 user 角色已转为文本标签，不保证等价。",
+        "df76f28b-258a-4512-a210-a5dbc070c504 的 user 角色已转为文本标签，不保证等价。",
+        "ba6e603c-06cb-43b8-b9ea-6c70758d2b96 的 user 角色已转为文本标签，不保证等价。",
+        "char 绑定掌世者名称，不是故事角色名。",
+        "user 绑定共创者显示标签，不是用户真实姓名。",
+        "运行宏按新引擎顺序求值；历史与模型取自正式调用，预览/试运行状态独立；缺失的扩展上下文会提示。"
+      ],
+      "disabled": [
+        "declarative",
+        "antiMark",
+        "enhanceDefinitions",
+        "fakeWaaagh",
+        "firstPerson",
+        "SPresetSettings"
+      ],
+      "runtimeMacros": ["setvar", "getvar", "lastusermessage"],
+      "notes": [],
+      "latestVisibleUserHistoryExpanded": true
+    },
+    {
+      "id": "official-default",
+      "coreSchemaAccepted": true,
+      "sourceAndCoreConversionEqual": true,
+      "mainAndRendererEqual": true,
+      "compiledSystemChars": 324,
+      "allSixWorldFieldsBound": true,
+      "nextCompilationUsesNewWorld": true,
+      "remainingMacroHeads": [],
+      "warnings": [
+        "按写作上下文适配：描述与性格近似绑定 DW 人物整段，场景近似绑定 DW 世界状态；不是原生字段等价。",
+        "标记 personaDescription 无 DW 上下文来源，已明确忽略。",
+        "重复 characters 标记已合并。",
+        "重复 entries 标记已合并。",
+        "标记 dialogueExamples 无 DW 上下文来源，已明确忽略。",
+        "char 绑定掌世者名称，不是故事角色名。",
+        "user 绑定共创者显示标签，不是用户真实姓名。"
+      ],
+      "disabled": ["enhanceDefinitions"],
+      "runtimeMacros": [],
+      "notes": []
+    },
+    {
+      "id": "dynamic-macros",
+      "coreSchemaAccepted": true,
+      "sourceAndCoreConversionEqual": true,
+      "mainAndRendererEqual": true,
+      "compiledSystemChars": 336,
+      "allSixWorldFieldsBound": true,
+      "nextCompilationUsesNewWorld": true,
+      "remainingMacroHeads": [],
+      "warnings": [
+        "按写作上下文适配：描述与性格近似绑定 DW 人物整段，场景近似绑定 DW 世界状态；不是原生字段等价。",
+        "char 绑定掌世者名称，不是故事角色名。",
+        "user 绑定共创者显示标签，不是用户真实姓名。",
+        "运行宏按新引擎顺序求值；历史与模型取自正式调用，预览/试运行状态独立；缺失的扩展上下文会提示。"
+      ],
+      "disabled": [],
+      "runtimeMacros": [
+        "setvar",
+        "if",
+        "getvar",
+        "incvar",
+        "incglobalvar",
+        "roll",
+        "random",
+        "pick",
+        "datetimeformat",
+        "lastmessage",
+        "model"
+      ],
+      "notes": ["随机和时间宏在每次编译时求值，预览值可能与实际运行不同。"],
+      "dynamicStateExpanded": true,
+      "latestVisibleHistoryExpanded": true,
+      "modelExpanded": true
+    }
+  ]
+}

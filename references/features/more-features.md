@@ -1,5 +1,7 @@
 # 更多功能（扩展智能体与工具页）
 
+本地 1.9.5 定制版补充：DW 预设库的现有「导入 JSON」可转换酒馆 Chat Completion 预设，并在每次调用时将支持的变量绑定到世界包；扩展宏支持条件、嵌套、变量读写与索引、随机、时间和格式，会话/全局变量独立持久化，预览与试运行状态隔离。映射、使用方式与限制见 [酒馆转换说明](../../TAVERN.md)。实现：[变量绑定](../../apps/desktop/src/extras/dw-preset/tavern-variables.mjs)、[导入转换](../../apps/desktop/src/extras/dw-preset/tavern-import.mjs)、[1.9.5 覆盖](../../tools/personal-tavern-overlay.mjs)。此能力只存在于本地 tavern 覆盖构建，参考源码的普通构建不包含它。
+
 验证日期：2026-11-23；整书拆解模型配置：2026-11-24；整书拆解人物失败恢复：2026-11-25（测试实例，CLI + 本地模拟内容拦截）。截图：
 - [聊天助手回复](../../test/2026-11-23-feature-map/more-chat-reply.png)
 - [资源广场](../../test/2026-11-23-feature-map/more-skill-marketplace.png)

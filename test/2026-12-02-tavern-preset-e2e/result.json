@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "realGenerationRequests": 2,
+  "nativeFileDialogIntercepted": true,
+  "syntheticWorldOnly": true,
+  "thinking": "off",
+  "toolsEmpty": true,
+  "automaticRetries": false,
+  "cases": [
+    {
+      "name": "official-default",
+      "ok": true,
+      "requests": 1,
+      "steps": {
+        "importButtonClicked": true,
+        "nativeFileDialogUsed": true,
+        "coreImported": true,
+        "sixWorldControlsFilled": true,
+        "selectedDefaultConfiguredModel": true,
+        "rendererCompiled": true,
+        "noUnexpandedMacro": true,
+        "syntheticWorldEnteredPreview": true,
+        "runButtonClicked": true,
+        "realModelNonFaux": true,
+        "deliveryNonempty": true,
+        "deliveryNoUnexpandedMacros": true,
+        "requiredKeywords": true,
+        "requestedLength": true
+      },
+      "importedName": "酒馆导入预设",
+      "conversionWarningsPresent": true,
+      "importScreenshot": "1-01-imported.png",
+      "previewScreenshot": "1-02-preview.png",
+      "durationMs": 14377,
+      "usage": {
+        "inputTokens": 607,
+        "outputTokens": 166,
+        "cacheReadTokens": 3968,
+        "cacheWriteTokens": 0,
+        "totalTokens": 4741
+      },
+      "delivery": "林舟推开灯塔的门，海风送来远航船队归来的消息。他握紧青铜罗盘，沿石阶登顶，仔细检查灯具。暮色中，灯塔准时亮起，港湾依旧安宁。远处浓雾渐起，他记下船灯的位置，决定待交班后携罗盘巡岸，寻找船队捎来的航海见闻。",
+      "characterCount": 102,
+      "chineseCharacterCount": 90,
+      "resultScreenshot": "1-03-generated.png"
+    },
+    {
+      "name": "dynamic-macros",
+      "ok": true,
+      "requests": 1,
+      "steps": {
+        "importButtonClicked": true,
+        "nativeFileDialogUsed": true,
+        "coreImported": true,
+        "sixWorldControlsFilled": true,
+        "selectedDefaultConfiguredModel": true,
+        "rendererCompiled": true,
+        "noUnexpandedMacro": true,
+        "syntheticWorldEnteredPreview": true,
+        "assignmentNestedConditionCounterDiceExpanded": true,
+        "repeatPreviewCountStable": true,
+        "runButtonClicked": true,
+        "realModelNonFaux": true,
+        "deliveryNonempty": true,
+        "deliveryNoUnexpandedMacros": true,
+        "generatedExpandedMacroLine": true
+      },
+      "importedName": "酒馆宏验证",
+      "conversionWarningsPresent": true,
+      "importScreenshot": "2-01-imported.png",
+      "previewScreenshot": "2-02-preview.png",
+      "durationMs": 8018,
+      "usage": {
+        "inputTokens": 672,
+        "outputTokens": 152,
+        "cacheReadTokens": 3968,
+        "cacheWriteTokens": 0,
+        "totalTokens": 4792
+      },
+      "delivery": "宏验证：清晰|1|1|1\n傍晚海风渐强，年轻的观测员林舟带着能在浓雾里指向灯塔的青铜罗盘推门而入，仔细检查后点亮灯火，让远航归来的船只循着光驶进安全的港湾。",
+      "resultScreenshot": "2-03-generated.png"
+    }
+  ],
+  "presetEnabledConfirmedFromMain": true,
+  "modelSettingsLoadedThroughSettingsEvent": true,
+  "realSidebarButtonClicked": true,
+  "sourceModelConfigUnchanged": true,
+  "sourceLocalStateUnchanged": true,
+  "sensitiveTempRemoved": true
+}

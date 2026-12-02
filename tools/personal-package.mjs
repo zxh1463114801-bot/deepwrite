@@ -134,6 +134,7 @@ function packageAssets() {
   ]);
   for (const [target, source] of [
     ["README-personal.md", "PERSONAL.md"],
+    ["TAVERN.md", "TAVERN.md"],
     ["LICENSE", "LICENSE"],
     ["NOTICE", "NOTICE"],
     ["LICENSES/Apache-2.0.txt", "LICENSES/Apache-2.0.txt"]
