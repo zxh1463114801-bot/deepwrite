@@ -1,0 +1,5 @@
+runtime/
+.omx/
+extension/manifest.json
+extension/private-config.js
+*.log

@@ -1,6 +1,6 @@
 # 素材库与技能库
 
-验证日期：2026-11-23（测试实例，CLI 全程驱动）。截图：[新建素材库弹窗](../../test/2026-11-23-feature-map/library-create-dialog.png)、[绑定弹窗](../../test/2026-11-23-feature-map/library-binding-dialog.png)、[打开素材库](../../test/2026-11-23-feature-map/library-open.png)。
+验证日期：2026-11-23（测试实例，CLI 全程驱动）。
 
 ## 1. 功能说明
 

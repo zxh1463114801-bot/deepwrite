@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>DeepWrite 自动接单</title>
+  <style>
+    body {
+      font: 14px system-ui;
+      width: 300px;
+      padding: 16px;
+      margin: 0;
+      color: #222;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 16px;
+    }
+    p {
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    button {
+      padding: 8px 20px;
+      cursor: pointer;
+    }
+    small {
+      color: #666;
+    }
+  </style>
+  <h1>DeepWrite 自动接单</h1>
+  <p id="state">正在读取状态…</p>
+  <p id="last"></p>
+  <button id="toggle">暂停</button>
+  <p>
+    <small
+      >DW 派单后自动发送到专用 Gemini
+      对话。输入框有草稿或网页正在生成时，会等待。</small
+    >
+  </p>
+  <script src="popup.js"></script>
+</html>

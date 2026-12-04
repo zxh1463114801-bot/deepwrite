@@ -1,8 +1,6 @@
 # 创作空间智能体写作
 
 验证日期：2026-11-24。使用测试实例和真实模型：小站 Deepseek-v4.1-flash。
-截图：[界面发消息后的结果](../../test/2026-11-23-feature-map/agent-ui-run.png)。
-场景报告：[五类场景](../../test/2026-11-23-verify-cli-p4/README.md)。
 
 ## 1. 功能说明
 

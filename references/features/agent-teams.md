@@ -1,6 +1,6 @@
 # 智能体团队
 
-验证日期：2026-11-23（测试实例，CLI 驱动）。截图：[团队列表](../../test/2026-11-23-feature-map/agent-teams.png)、[团队详情](../../test/2026-11-23-feature-map/agent-team-detail.png)。
+验证日期：2026-11-23（测试实例，CLI 驱动）。
 
 ## 1. 功能说明
 

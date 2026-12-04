@@ -1,6 +1,6 @@
 # 新建书籍
 
-验证日期：2026-11-23（测试实例，CLI 全程驱动）。截图：[弹窗](../../test/2026-11-23-feature-map/new-book-dialog.png)、[建好后](../../test/2026-11-23-feature-map/new-book-created.png)。
+验证日期：2026-11-23（测试实例，CLI 全程驱动）。
 
 ## 1. 功能说明
 

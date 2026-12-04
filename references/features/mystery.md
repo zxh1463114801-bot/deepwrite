@@ -1,6 +1,6 @@
 # 剧本杀
 
-验证日期：2026-11-23（测试实例，CLI 驱动）。截图：[工作区](../../test/2026-11-23-feature-map/mystery-workspace.png)、[第一轮搜证](../../test/2026-11-23-feature-map/mystery-clues.png)。
+验证日期：2026-11-23（测试实例，CLI 驱动）。
 
 ## 1. 功能说明
 

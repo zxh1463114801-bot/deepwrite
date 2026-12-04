@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "DeepWrite Personal",
-  "version": "1.9.5-personal.20261201",
+  "version": "1.9.5-personal.dw-mcp.20261203.2",
   "upstreamVersion": "1.9.5",
   "upstreamCommit": null,
   "referenceSourceCommit": "f1541bc12ac4b8d253cc9814c1b5e1349fbb48ce",
@@ -11,9 +11,9 @@
   "arch": "x64",
   "electronVersion": "42.5.0",
   "baseAsarSha256": "36f00409eb101663604252722e6d177c4756b7de9d444128c6aca1eab5416527",
-  "appAsarSha256": "5f2cc687b367feb4be2fd5d68fc74d3c35054486bf40d152cddedc9a4fae41e6",
-  "payloadSha256": "234dd7616b0af67bdc1fa5d6ee67979615ab46e8bd725c9a16373166e7a1668d",
-  "payloadFiles": 52,
+  "appAsarSha256": "c8b308c2e25aec2db296944f40497667ce7615c09887f9e247ded467e1edf27f",
+  "payloadSha256": "491163a5fd7edd14c7a8c83f77c2590e6ef2a9718ce112f6a6ed16780d8187e1",
+  "payloadFiles": 75,
   "enabledPlugins": ["dual-chat", "writing-timer", "history-list-recovery"],
   "availablePlugins": [
     "dual-chat",
@@ -41,7 +41,7 @@
     },
     {
       "path": "out/main/chunks/external-control-CwGofQ1g.js",
-      "sha256": "e2664181a68030cd4646789dfe0b855c8f14b8b54652d56504bccec7e157dc33"
+      "sha256": "f99e425f59cfa2a4229a863842bc1b39854ba668bc438090fa3cdcc7d57a774f"
     },
     {
       "path": "out/main/chunks/from-DfEJdBUH.js",
@@ -164,8 +164,28 @@
       "sha256": "9a4f215bbe423f77560265c65032a16c0dbe4625b3b96237961ccbe68a5e68e1"
     },
     {
+      "path": "out/main/extras/external-control/preset-read-tools.mjs",
+      "sha256": "af16d9e16acc89ee501758c77b1b41d695d2e54f9420718acbba76ecb0500bf0"
+    },
+    {
+      "path": "out/main/extras/external-control/read-contracts.mjs",
+      "sha256": "b97d62ee7a7f9d635d9848e573fa9163f7688a5147a8c2b51bb8f7340f43e0dd"
+    },
+    {
+      "path": "out/main/extras/external-control/relay-contracts.mjs",
+      "sha256": "b61e097368e11b330e5b63a2add4704ac4ca53037953ec136f9863b2cd3deacd"
+    },
+    {
+      "path": "out/main/extras/external-control/subagent-relay.mjs",
+      "sha256": "4f30d50cc1937ec99a653b763135a84e2174a6578656f1644ce30e0186cef2df"
+    },
+    {
+      "path": "out/main/extras/external-control/team-read-tools.mjs",
+      "sha256": "b832ae9490045f882652913e56b9f187f27acf1f9abbca297271ee717c206eea"
+    },
+    {
       "path": "out/main/index.js",
-      "sha256": "0925929a4be9c31f81b302d348cfe099e2d65b0bf92dea9f55782d79d93a529d"
+      "sha256": "025d67360659daccb21611355decb75e21b0f19e0ba9a45cc2056c024926e6d1"
     },
     {
       "path": "out/main/utilities/agent-entry.js",
@@ -845,7 +865,7 @@
     },
     {
       "path": "out/renderer/assets/SKILL-DZnM-HA_.js",
-      "sha256": "f84cbf7684b4a952741500690cd3cfc7b23d0843be8d455177d40a777f3da9a8"
+      "sha256": "9f28dcbace8c5133417b4834bac3abb1f9e75917087f463a650b1af00805c2f5"
     },
     {
       "path": "out/renderer/assets/SaveConflictDialog-C8yfgGrW.css",
@@ -2315,22 +2335,266 @@
     }
   ],
   "verification": {
-    "pluginNodeChecks": 105,
-    "mainBehaviorChecks": 7,
-    "coreConcurrencyChecks": 14,
-    "historyWorkerChecks": 7,
-    "isolatedElectronDualChecks": 39,
-    "isolatedElectronConcurrencyChecks": 26,
-    "mcpTools": 29,
-    "compiledJsFiles": 400,
-    "moduleLinks": 2033,
-    "exportBindings": 7630,
+    "nodeTests": 73,
+    "nodeTestsFailed": 0,
+    "relayElectronScenarioGroups": 3,
+    "relayWakeupMs": 14,
+    "isolatedElectronReadScenarioGroups": 5,
+    "isolatedElectronAsarLaunched": true,
+    "isolatedRendererErrors": 0,
+    "nativeMcpTools": 33,
+    "mcpTools": 35,
+    "compiledJsFiles": 405,
+    "relativeModuleLinks": 2069,
+    "exportBindings": 7643,
     "missingModuleLinks": 0,
     "newUndefinedSymbols": 0,
-    "isolatedRendererErrors": 0,
-    "implementationRetestedForThisRelease": true,
+    "baselineCustomizationsPreserved": true,
+    "defaultRelayEnabled": true,
+    "realGeminiWebTested": true,
+    "realModelProvidersTested": false,
     "privateSyncLiveTested": false,
-    "realModelProvidersTested": false
+    "deployedToUserRuntime": false,
+    "referenceSource": {
+      "version": "1.9.2",
+      "fullSuiteRunForThisRevision": true,
+      "fullSuitePassed": true,
+      "durationMs": 1089755,
+      "report": "reference-check.json",
+      "scopedPassed": true
+    },
+    "nativeRelayDefaultEnabled": false,
+    "launcherRelayDefaultEnabled": true,
+    "publicCompanionSetupRequiresConfiguration": true,
+    "publicCompanionLiveBrowserTested": false
   },
-  "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins."
+  "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins.",
+  "previousReleaseVerification": {
+    "version": "1.9.5-personal.20261201",
+    "appAsarSha256": "5f2cc687b367feb4be2fd5d68fc74d3c35054486bf40d152cddedc9a4fae41e6",
+    "results": {
+      "pluginNodeChecks": 105,
+      "mainBehaviorChecks": 7,
+      "coreConcurrencyChecks": 14,
+      "historyWorkerChecks": 7,
+      "isolatedElectronDualChecks": 39,
+      "isolatedElectronConcurrencyChecks": 26,
+      "mcpTools": 29,
+      "compiledJsFiles": 400,
+      "moduleLinks": 2033,
+      "exportBindings": 7630,
+      "missingModuleLinks": 0,
+      "newUndefinedSymbols": 0,
+      "isolatedRendererErrors": 0,
+      "implementationRetestedForThisRelease": true,
+      "privateSyncLiveTested": false,
+      "realModelProvidersTested": false
+    }
+  },
+  "previousDwMcpReleaseVerification": {
+    "version": "1.9.5-personal.dw-mcp.20261203",
+    "appAsarSha256": "471d07bf0be1115881c174b6c8a70910ea844109a325a518eda2465b6e7f1285",
+    "results": {
+      "externalReadTests": 47,
+      "externalReadTestsFailed": 0,
+      "isolatedElectronReadScenarioGroups": 5,
+      "isolatedElectronAsarLaunched": true,
+      "isolatedRendererErrors": 0,
+      "nativeMcpTools": 30,
+      "mcpTools": 32,
+      "rosterBytes": 8480,
+      "fullTeamBytes": 379871,
+      "compiledJsFiles": 403,
+      "relativeModuleLinks": 2066,
+      "exportBindings": 7640,
+      "missingModuleLinks": 0,
+      "newUndefinedSymbols": 0,
+      "existingUndefinedSymbols": 25,
+      "existingMissingUrlWarnings": 1,
+      "baselineCustomizationsPreserved": true,
+      "privateSyncLiveTested": false,
+      "realModelProvidersTested": false,
+      "referenceSource": {
+        "version": "1.9.2",
+        "fullSuitePassed": false,
+        "initialFullCheck": {
+          "ok": false,
+          "durationMs": 1179411,
+          "tests": {
+            "frontend": {
+              "ok": true,
+              "files": 426,
+              "tests": 2634,
+              "failed": 0
+            },
+            "backend": {
+              "ok": false,
+              "files": 611,
+              "tests": 4413,
+              "failed": 27
+            },
+            "tooling": {
+              "ok": true,
+              "files": 32,
+              "tests": 340,
+              "failed": 0
+            },
+            "total": 7387,
+            "failed": 27
+          }
+        },
+        "baselineSymlinkReproduced": true,
+        "summary": {
+          "initialFull": {
+            "ok": false,
+            "tests": 7387,
+            "failed": 27,
+            "durationMs": 1179411,
+            "log": "reference-full-check.log"
+          },
+          "static": {
+            "ok": true,
+            "steps": 11,
+            "typecheckProjects": 5,
+            "featurePages": 13,
+            "durationMs": 261526,
+            "testsExecuted": false
+          },
+          "scoped": {
+            "ok": true,
+            "files": 15,
+            "durationMs": 262286
+          },
+          "finalLfSkillRegression": {
+            "ok": true,
+            "tests": 12,
+            "durationMs": 9168
+          },
+          "personalNode": {
+            "ok": true,
+            "tests": 47,
+            "passed": 47,
+            "durationMs": 2284
+          },
+          "unchangedBaseline": {
+            "ok": false,
+            "executed": 1,
+            "failed": 1,
+            "filteredOut": 8,
+            "reason": "Windows symlink EPERM",
+            "durationMs": 8597
+          },
+          "build": {
+            "ok": true,
+            "version": "1.9.2",
+            "durationMs": 14336,
+            "files": 476,
+            "bytes": 20826935,
+            "log": "reference-build.log"
+          }
+        },
+        "phases": [
+          {
+            "phase": "unchanged-head-symlink-reproduction",
+            "ok": false,
+            "exitCode": 1,
+            "durationMs": 8597,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "final-lf-skill-installation-regression",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 9168,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "final-format-preflight",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 547,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "final-eslint-preflight",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 1615,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "full-static-checks",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 261526,
+            "log": "reference-full-check-final.log",
+            "testsExecuted": false
+          },
+          {
+            "phase": "final-scoped-check",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 262286,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "personal-node-regressions",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 2284,
+            "log": "reference-full-check-final.log"
+          },
+          {
+            "phase": "reference-source-build",
+            "ok": true,
+            "exitCode": 0,
+            "durationMs": 14336,
+            "log": "reference-build.log"
+          }
+        ],
+        "report": "reference-verification.json"
+      }
+    }
+  },
+  "previousRelayBaselineVerification": {
+    "version": "1.9.5-personal.dw-mcp.20261203.1",
+    "appAsarSha256": "17906cef4ddac29229f009f528cfb48f8ed3a0bda4bdcdf857305aba5d904cf9",
+    "results": {
+      "externalReadTests": 48,
+      "externalReadTestsFailed": 0,
+      "isolatedElectronReadScenarioGroups": 6,
+      "isolatedElectronAsarLaunched": true,
+      "realMainExtendedCases": 18,
+      "isolatedRendererErrors": 0,
+      "nativeMcpTools": 30,
+      "mcpTools": 32,
+      "rosterBytes": 10520,
+      "fullTeamBytes": 437111,
+      "rosterDescriptionPreviewMaxUtf8Bytes": 120,
+      "rosterPresetPreviewMaxUtf8Bytes": 180,
+      "compiledJsFiles": 403,
+      "relativeModuleLinks": 2066,
+      "exportBindings": 7640,
+      "missingModuleLinks": 0,
+      "newUndefinedSymbols": 0,
+      "baselineCustomizationsPreserved": true,
+      "privateSyncLiveTested": false,
+      "realModelProvidersTested": false,
+      "referenceSource": {
+        "version": "1.9.2",
+        "fullSuiteRunForThisRevision": false,
+        "previousFullSuitePassed": false,
+        "knownWindowsSymlinkFailures": 25,
+        "scopedChecksAndBuildPassed": true,
+        "report": "reference-verification.json"
+      }
+    }
+  },
+  "distribution": {
+    "softwareOnly": true,
+    "bundledUserPresets": false,
+    "bundledUserTeams": false,
+    "bundledUserData": false,
+    "companion": "companions/gemini-auto-relay"
+  }
 }

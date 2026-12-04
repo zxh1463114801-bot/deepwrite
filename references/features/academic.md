@@ -1,6 +1,6 @@
 # 学术写作
 
-验证日期：2026-11-23（测试实例，CLI 驱动）。截图：[学术工作区](../../test/2026-11-23-feature-map/academic-workspace.png)、[提案冲突现场](../../test/2026-11-23-verify-cli-p4/academic-rerun-empty.png)。
+验证日期：2026-11-23（测试实例，CLI 驱动）。
 
 ## 1. 功能说明
 

@@ -1,8 +1,8 @@
 # 外部控制（MCP）
 
-验证日期：2026-11-23（测试实例）。验证 CLI 的 `app call` / `agent` / `data` 本身就走这条通道。截图：[外部智能体设置](../../test/2026-11-23-feature-map/settings-external-control.png)。
+验证日期：2026-11-23（测试实例）。验证 CLI 的 `app call` / `agent` / `data` 本身就走这条通道。
 
-Antigravity 选项验证于 2026-11-24（测试实例）。截图：[复制接入配置](../../test/2026-11-24-antigravity-external-control/03-antigravity-config.png)、[Skill 安装入口](../../test/2026-11-24-antigravity-external-control/04-antigravity-skill.png)。
+Antigravity 选项验证于 2026-11-24（测试实例）。
 
 ## 1. 功能说明
 
@@ -110,3 +110,35 @@ pnpm -s ctl app call write_document --args '{"workId":"<id>","documentId":"<文�
   - 长篇的 `read_document` 返回的 title 是文件路径。
 - **控制接口不能改长篇和剧本杀的结构。** `manage_document` 只支持短篇、剧本、学术。
 - **审计日志会自己截短。** 只保留最近 1000 条；`logs` 发现文件变短时会从头读，并在 `notes` 里注明。
+
+## 1.9.5 个人运行包的 DW 读取工具
+
+公开 TypeScript 参考源码仍为 1.9.2；1.9.5 运行包由 personal/customizations.json.gz 记录真实编译覆盖，工具与协议继续由原 external-control 桥接入口暴露。personal/external-control/ 下保留独立读取模块、契约及原生集成测试。
+
+新增 list_dw_presets、compile_dw_preset、get_agent_team_member。list_agent_teams 的 includePrompts:false 提供轻量名册；默认完整 settings 行为保持兼容。预设编译使用包内原生 DW 选择器及编译器，服务端支持 @ref: 文档与关联素材、Unicode tail 及目标 revision。四项工具均 READ_ONLY，直接并发 dispatch。
+
+轻量名册中的 description 是最多 120 UTF-8 字节的预览，dwPresetSummary 最多 180 字节；省略号计入上限。单成员工具与默认完整团队读取继续返回完整描述。
+
+在提取并应用覆盖的 1.9.5 application-tree 上设置 DEEPWRITE_NATIVE_APPLICATION_TREE 后，运行 node --test personal/external-control/*.test.mjs；组装完整包后继续用 tools/personal-package.mjs --verify 校验。测试仅使用隔离合成资料。
+
+## 1.9.5 个人运行包的子智能体本地桥
+
+修订 `.20261203.2` 增加 list_subagent_relay_tasks、claim_subagent_relay_task、submit_subagent_relay_task，原生桥 33 项、dual-chat 35 项。MCP.cmd、原生桥协议和双侧会话路由保持原有入口，三个 Relay 工具都走原生桥。公开 1.9.2 的 TypeScript 工具目录不包含此运行包覆盖。
+
+DeepWrite.exe 本体的服务默认关闭，仅设置 DEEPWRITE_SUBAGENT_RELAY=1 时在 127.0.0.1 启动。Start-DeepWrite.cmd 在该变量未定义时默认设为 1；外部预设 DEEPWRITE_SUBAGENT_RELAY=0 可覆盖并关闭服务。给子智能体单独配置 `http://127.0.0.1:18960/v1`、模型 gemini-web-relay、密钥 dw-local-relay（可用环境变量替换）。主智能体使用常规模型，原生编译器完成 DW 预设与世界包拼装；MCP 客户端领取完整 webPrompt 并回传结果。配置步骤、分段限制、重领及回退说明见 PERSONAL.md。
+
+实现位于 personal/external-control/：subagent-relay.mjs 管理 HTTP/SSE 与内存队列，relay-contracts.mjs 定义严格 Zod 输入，apply-relay.mjs 对真实 1.9.5 registry/Main 应用补丁，apply.mjs 统一复制模块并向 Main/Renderer Skill 追加指南。claim/submit 仍走已有客户端批准和写类审计，但加入 concurrent 白名单，直接操作 broker，避免主智能体等待子智能体时被 queueExternalOperation 阻塞。新增专用任务通知复用系统 presenter，遵循通知开关。
+
+1.9.5 编译树核对：父运行有子任务时暂停空闲计时；子任务默认超时 60 分钟，可配置覆盖；连接探针默认 15 秒 abort 加 1 秒宽限；中文成员后缀实际为 `【当前子智能体：名称 / id】`，同时兼容 ASCII 中英文形式。原生 OpenAI completions 固定 stream:true，SSE data.error 会变成模型错误。stream:false 仅为兼容接口，挂起期间无心跳，客户端可能自行超时。任务不持久化，重启后须重新派发。
+
+隔离验收命令（先提取并应用覆盖，严禁连接正式安装）：
+
+```powershell
+$env:DEEPWRITE_NATIVE_APPLICATION_TREE = 'C:/build/rebuilt/application-tree'
+node --test personal/external-control/*.test.mjs
+node personal/external-control/relay-electron-smoke.mjs
+node personal/external-control/electron-smoke.mjs
+node tools/personal-package.mjs --verify C:/build/DeepWrite-Personal
+```
+
+Relay Electron 冒烟验证真实 Main/MCP 授权、拒绝未批准客户端、主动持有外部操作队列并保留合成活动 run，确认 claim/submit 能完成 SSE 回传。合成模型验收不等于真实 Gemini 网页或所有模型供应商测试；完整覆盖记录在每次交付的 VERIFICATION.md。

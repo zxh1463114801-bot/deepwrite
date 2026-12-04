@@ -1,10 +1,10 @@
-# DeepWrite 1.9.5 个人定制版
+# DeepWrite 1.9.5 · 网页预设与自动接力
 
-`personal-custom` 分支保存 **1.9.5-personal.20261201**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，从个人 1.9.2 版本逐项迁移定制。
+`personal-custom` 分支保存 **1.9.5-personal.dw-mcp.20261203.2**，基于官方 Windows x64 测试安装包，新增 DW 预设的网页 MCP 读取/编译、团队单成员读取、主智能体到网页的子智能体接力与 Gemini 自动接单扩展。
 
-完整包为 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。详细重建与验证说明见 [PERSONAL.md](./PERSONAL.md)。本分支包含构建材料；1.9.5 完整包尚未发布到 Releases。
+从 [Releases](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-web-relay-20261204.1) 下载 Windows 完整包。解压后运行 **DeepWrite/Start-DeepWrite.cmd**，MCP 入口为 **DeepWrite/MCP.cmd**。首次配置见 [网页使用指南](docs/web-relay.md) 和 [自动接单伴随程序](companions/gemini-auto-relay/README.md)，重建说明见 [PERSONAL.md](PERSONAL.md)。发布内容仅含软件，不包含作者预设、团队、作品、账号配置、密钥及授权。
 
-保留同作品双对话、29 个外部 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、个人插件、后台运行和默认关闭的私有同步。保留官方 1.9.5 的新增历史字段，包括提案处理结果。
+保留同作品双对话、35 个代理 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、插件和后台运行；保留官方 1.9.5 的历史字段，包括提案处理结果。
 
 公开源码截至本次查询仍标记 1.9.2，仓库 TypeScript 是源码参考；本次 1.9.5 的实际运行基线是官方安装包。定制仍通过经过校验的应用覆盖层和独立插件构建，直接运行上游 `pnpm build` 不会生成此个人版。
 
@@ -19,8 +19,6 @@
 > 面向创作者的本地优先 AI 写作智能体工作台，源码可用。
 
 DeepWrite 将模型、提示词、写作技能、素材、文稿和工具组织在同一个桌面应用中。智能体可以理解当前作品的上下文，参与人物、剧情、大纲和正文创作，调用受控工具修改真实文稿，并将每一次变更交给你审阅。
-
-![DeepWrite 主工作台：左侧资源树、中间智能体对话、右侧内容编辑器](./docs/images/workspace-overview.png)
 
 ## 主要特性
 
@@ -44,8 +42,6 @@ DeepWrite 参考 Codex 的交互方式，将写作过程中最常用的内容放
 
 选择不同的创作阶段或章节时，DeepWrite 会切换对应的智能体和上下文。浏览素材与技能不会打断当前文稿，章节也可以通过独立标签快速切换。
 
-![智能体协作写作与正文编辑](./docs/images/agent-manuscript.png)
-
 ### 让专业智能体参与写作流程
 
 短篇创作提供多种职责明确的智能体：
@@ -61,8 +57,6 @@ DeepWrite 参考 Codex 的交互方式，将写作过程中最常用的内容放
 ### 审阅后再写入文稿
 
 智能体不会直接覆盖你的文本。每次写入都会先生成差异对比，你可以查看新增和删除内容，再决定接受或拒绝。只有接受后的修改才会保存到本地；如果文稿已被其他操作更新，DeepWrite 会保留较新的版本，避免静默覆盖。
-
-![智能体修改 Diff 与接受或拒绝操作](./docs/images/edit-diff.png)
 
 ### 管理本地作品与知识库
 
@@ -191,8 +185,7 @@ deepwrite/
 ├── packages/pi-runtime-adapter/
 │                              # Agent Runtime 适配层
 ├── packages/shared/           # 共享类型与工具
-├── tools/                     # 校验、运行与打包脚本
-└── docs/images/               # README 与项目文档图片
+└── tools/                     # 校验、运行与打包脚本
 ```
 
 DeepWrite 采用 Electron 多进程架构：Renderer 负责界面，Main 管理窗口与安全 IPC，Core Utility 负责本地项目读写，Agent Utility 负责模型和智能体运行，Tool Utility 为受控工具执行提供边界。

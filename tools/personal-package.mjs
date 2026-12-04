@@ -104,6 +104,7 @@ function packageAssets() {
       [
         "@echo off",
         "setlocal",
+        'if not defined DEEPWRITE_SUBAGENT_RELAY set "DEEPWRITE_SUBAGENT_RELAY=1"',
         'set "ELECTRON_RUN_AS_NODE="',
         'set "DEEPWRITE_PLUGIN_HOST_ROOT=%~dp0personal\\plugin-host"',
         'set "DEEPWRITE_PLUGIN_ROOT=%~dp0personal\\plugins"',

@@ -1,15 +1,6 @@
 # 更多功能（扩展智能体与工具页）
 
-验证日期：2026-11-23；整书拆解模型配置：2026-11-24；整书拆解人物失败恢复：2026-11-25（测试实例，CLI + 本地模拟内容拦截）。截图：
-- [聊天助手回复](../../test/2026-11-23-feature-map/more-chat-reply.png)
-- [资源广场](../../test/2026-11-23-feature-map/more-skill-marketplace.png)
-- [短篇拆书](../../test/2026-11-23-feature-map/more-short-book-analysis.png)
-- [长篇拆书](../../test/2026-11-23-feature-map/more-long-book-analysis.png)
-- [整书拆解备选模型配置](../../test/2026-11-24-decomposition-model-switch/setup-fallbacks.png)
-- [整书拆解任务中切换模型](../../test/2026-11-24-decomposition-model-switch/progress-switch-model.png)
-- [整书拆解人物内容拦截失败展示](../../test/2026-11-25-decomposition-character-failure/01-failed-content-block-light.png)
-- [整书拆解跳过失败人物并完成收尾](../../test/2026-11-25-decomposition-character-failure/04-skipped-and-completed.png)
-- [整书拆解结束任务并保留已完成进度](../../test/2026-11-25-decomposition-character-failure/06-ended-preserved-progress.png)
+验证日期：2026-11-23；整书拆解模型配置：2026-11-24；整书拆解人物失败恢复：2026-11-25（测试实例，CLI + 本地模拟内容拦截）。
 
 ## 1. 功能说明
 

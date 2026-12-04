@@ -1,10 +1,10 @@
-# DeepWrite 1.9.5 个人定制版
+# DeepWrite 1.9.5 · 网页预设与自动接力
 
-`personal-custom` 分支保存 **1.9.5-personal.20261201**，基于官方 Windows x64 测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`，从个人 1.9.2 版本逐项迁移定制。
+`personal-custom` 分支保存 **1.9.5-personal.dw-mcp.20261203.2**，基于官方 Windows x64 测试安装包，新增 DW 预设的网页 MCP 读取/编译、团队单成员读取、主智能体到网页的子智能体接力与 Gemini 自动接单扩展。
 
-完整包为 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`。解压后运行 **Start-DeepWrite.cmd**，使用随包插件宿主与插件；MCP 入口为 **MCP.cmd**。详细重建与验证说明见 [PERSONAL.md](./PERSONAL.md)。本分支包含构建材料；1.9.5 完整包尚未发布到 Releases。
+从 [Releases](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-web-relay-20261204.1) 下载 Windows 完整包。解压后运行 **DeepWrite/Start-DeepWrite.cmd**，MCP 入口为 **DeepWrite/MCP.cmd**。首次配置见 [网页使用指南](docs/web-relay.md) 和 [自动接单伴随程序](companions/gemini-auto-relay/README.md)，重建说明见 [PERSONAL.md](PERSONAL.md)。发布内容仅含软件，不包含作者预设、团队、作品、账号配置、密钥及授权。
 
-保留同作品双对话、29 个外部 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、个人插件、后台运行和默认关闭的私有同步。保留官方 1.9.5 的新增历史字段，包括提案处理结果。
+保留同作品双对话、35 个代理 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、插件和后台运行；保留官方 1.9.5 的历史字段，包括提案处理结果。
 
 公开源码截至本次查询仍标记 1.9.2，仓库 TypeScript 是源码参考；本次 1.9.5 的实际运行基线是官方安装包。定制仍通过经过校验的应用覆盖层和独立插件构建，直接运行上游 `pnpm build` 不会生成此个人版。
 
@@ -19,8 +19,6 @@
 > A source-available, local-first AI writing agent workbench for creators.
 
 DeepWrite brings models, prompts, writing skills, reference materials, manuscripts, and tools together in one desktop app. Agents can understand the context of your current work, help develop characters, plots, outlines, and prose, edit real documents through controlled tools, and hand every change to you for review.
-
-![DeepWrite main workspace: resource tree on the left, agent chat in the middle, and content editor on the right](./docs/images/workspace-overview.png)
 
 ## Highlights
 
@@ -44,8 +42,6 @@ Inspired by the Codex workflow, DeepWrite uses a clear three-pane layout for the
 
 When you switch between writing stages or chapters, DeepWrite switches to the matching agent and context. Browsing materials and skills does not interrupt the current manuscript, and chapters can be opened quickly in separate tabs.
 
-![Agent-assisted writing and manuscript editing](./docs/images/agent-manuscript.png)
-
 ### Work with specialized writing agents
 
 Short-form creation includes several agents with focused responsibilities:
@@ -61,8 +57,6 @@ Each agent can have its own system prompt, welcome shortcuts, and model. Short-f
 ### Review before writing to disk
 
 Agents never silently replace your text. Each write first produces a diff so you can inspect additions and deletions, then accept or reject the proposal. Only accepted changes are saved locally. If another operation has already updated the manuscript, DeepWrite preserves the newer version instead of overwriting it.
-
-![Agent edit diff with accept and reject actions](./docs/images/edit-diff.png)
 
 ### Manage local works and knowledge bases
 
@@ -185,8 +179,7 @@ deepwrite/
 ├── packages/pi-runtime-adapter/
 │                              # Agent Runtime adapter
 ├── packages/shared/           # Shared types and utilities
-├── tools/                     # Verification, runtime, and packaging scripts
-└── docs/images/               # README and project documentation images
+└── tools/                     # Verification, runtime, and packaging scripts
 ```
 
 DeepWrite uses a multi-process Electron architecture: the Renderer handles the UI, Main manages windows and secure IPC, the Core Utility handles local project I/O, the Agent Utility runs models and agents, and the Tool Utility provides a bounded surface for controlled tool execution.

@@ -1,10 +1,12 @@
 # DeepWrite 1.9.5 个人定制版
 
-版本：**1.9.5-personal.20261201**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
+版本：**1.9.5-personal.dw-mcp.20261203.2**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
+
+网页自动接力发行包及首次配置见 [网页使用指南](https://github.com/zxh1463114801-bot/deepwrite/blob/personal-custom/docs/web-relay.md)；伴随程序源码见 [gemini-auto-relay](https://github.com/zxh1463114801-bot/deepwrite/tree/personal-custom/companions/gemini-auto-relay)。发布包只带程序和通用源码，使用者自行导入自己的预设、团队及配置。
 
 ## 启动
 
-完整解压 `DeepWrite-1.9.5-personal.20261201-win-x64.zip`，运行 **Start-DeepWrite.cmd**。完整包包含 Electron、应用、插件宿主和五个个人插件，无需另装 Node.js。启动前正常退出其他 DeepWrite 窗口，避免单实例机制转交给旧进程。
+完整解压网页接力发行包，运行其中 **DeepWrite/Start-DeepWrite.cmd**。完整包包含 Electron、应用、插件宿主和五个插件，DeepWrite 本体无需另装 Node.js。启动前正常退出其他 DeepWrite 窗口，避免单实例机制转交给旧进程。自动接单伴随程序位于同级 gemini-auto-relay，需单独完成首次配置。
 
 标准用户目录和用户自选作品目录继续由 DeepWrite 管理。完整包不包含私人作品、会话、模型密钥、同步凭据或外部智能体授权。默认启用 dual-chat、writing-timer、history-list-recovery；focus-mode 和 history-retention 按需开启。现有安装升级保留原插件开关与插件存储。
 
@@ -13,7 +15,8 @@
 | 定制 | 1.9.5 行为 |
 | --- | --- |
 | 双对话 | 同作品并排对话一、对话二，历史和草稿独立，关闭时保存两侧，MCP 可指定侧别 |
-| 外部 MCP | 保留 29 个工具，包括 get_long_structure、manage_long_structure、list_conversations、read_conversation |
+| 外部 MCP | 原生桥 33 个工具，dual-chat 代理 35 个；包含 DW/团队读取、子智能体接单回传、长篇结构及双侧会话工具 |
+| 子智能体本地桥 | Start-DeepWrite.cmd 默认启用，可预设环境变量为 0 关闭；启用后挂起本机 OpenAI 请求，经既有 MCP 接单、分段回传并唤醒子智能体 |
 | 文档并发 | 内置和多个外部智能体可处理不同文档；同文件旧修订、未保存草稿仍受保护 |
 | 长篇结构 | 查询与批量修改分卷、剧情、章卡、事件、伏笔、人物和世界观，保留影响确认与回滚保护 |
 | 历史性能 | 大详情使用 Worker 解码，保留容量与取消保护，外部任务状态避免深监听 |
@@ -54,4 +57,34 @@ personal/customizations.json.gz 是压缩 UTF-8 JSON，含定制覆盖文件、�
 
 ## 许可证
 
-保留上游 LICENSE、NOTICE、LICENSES/Apache-2.0.txt 及 Electron/Chromium 第三方声明，遵守原有许可证。定制材料维护于 personal-custom 分支；1.9.5 完整包尚未发布远程 Release。
+保留上游 LICENSE、NOTICE、LICENSES/Apache-2.0.txt 及 Electron/Chromium 第三方声明，遵守原有许可证。定制材料维护于 personal-custom 分支；完整包与自动接单伴随程序从本仓库 Releases 获取。
+
+## DW 预设与团队按需读取
+
+list_dw_presets 提供库与团队预设目录；compile_dw_preset 复用原生 DW 编译器，支持服务端 @ref: 文档/关联素材拼装、tail、variants 覆盖和目标文档 revision。实验开关关闭时仍可读取和编译。list_agent_teams 支持 includePrompts:false 轻量名册；get_agent_team_member 按 ID 或名称读取单个成员。新增读取能力并发执行，不进入写队列。MCP.cmd、连接配置和协议版本保持一致。
+
+轻量名册的成员 description 最多 120 UTF-8 字节、dwPresetSummary 最多 180 字节，含省略号且不截断 Unicode 字符；get_agent_team_member 与默认完整团队读取保留完整描述。
+
+本次仅扩展官方 deepwrite.dw-preset（schemaVersion 1），没有包含酒馆代码。personal/external-control/ 保留源码与 node:test 测试；以 DEEPWRITE_NATIVE_APPLICATION_TREE 指定提取后的 1.9.5 树进行验证。独立测试包括真实原生编译器与 Core 修订号写入，不调用远端模型。
+
+## 子智能体本地桥（Subagent External Relay）
+
+DeepWrite.exe 本体的桥接服务默认关闭；Start-DeepWrite.cmd 在未定义 `DEEPWRITE_SUBAGENT_RELAY` 时默认设为 `1` 启用。正常退出运行包后，再运行 Start-DeepWrite.cmd；如需关闭，先在启动终端设置 `DEEPWRITE_SUBAGENT_RELAY=0`，启动器会保留外部设置。可选 `DEEPWRITE_SUBAGENT_RELAY_PORT` 默认 18960，`DEEPWRITE_SUBAGENT_RELAY_KEY` 默认 `dw-local-relay`。端口冲突不会退出应用，错误可从 list_subagent_relay_tasks 的 relay.error 查询。端口 0 仅供隔离测试随机分配。
+
+主智能体继续使用常规模型；仅给指定子智能体绑定 OpenAI Chat Completions 配置：地址 `http://127.0.0.1:18960/v1`、模型 `gemini-web-relay`、API Key 与上述密钥一致。连接测试直接返回 OK，不产生待接单任务；拉取模型列表返回 gemini-web-relay。原生运行时自行完成 DW 预设和世界包拼装，不需要手工再编译一份提示词。
+
+在已批准授权的 MCP 客户端中执行以下流程：
+
+1. list_subagent_relay_tasks 查看监听状态、待接单数量与 oldestPendingAgeSec。
+2. claim_subagent_relay_task 无参领取最早任务，保存 taskId 和 claimToken，按完整 webPrompt 生成。第二个会话无参接单不会领取已经被占用的任务；刷新后可用 claimToken 恢复，令牌丢失时显式指定 taskId 和 reclaimClaimed:true，旧令牌随即失效。
+3. submit_subagent_relay_task 带 taskId、claimToken 和完整 content 回传。DW 预设必须保留成对的 `<推演>...</推演>` 与 `<交付>...</交付>`；不得只交摘要。常规工具子智能体可用 toolCalls 回传允许的工具调用。
+
+单次 content 上限 60,000 字符。长稿按 partIndex 0 起连续提交，非末段 final:false，末段 final:true；最多 20 段、总计 400,000 字符。可用 contentChars 核对拼接长度（JavaScript 字符串 length，包含 UTF-16 代理对的两个码元）。标签缺失、长度不一致或分段乱序时 accepted:false，连接继续等待修正。仅在整段正文被一层 Markdown 围栏包裹且含交付标签时去掉最外层围栏，其余正文和标签原样传回。生成失败可提交 error；DeepWrite 停止任务后再提交会返回 cancelled，不会复活任务。
+
+claim/submit 保留写类授权和审计，同时显式绕过外部写队列，允许等待子智能体的主智能体得到回传。服务仅监听 127.0.0.1，校验 Host、拒绝任何 Origin、模型与生成接口要求 Bearer 密钥且没有 CORS。每次 JSON 请求体最多 16 MiB；health 仅公开计数。没有网页访问、Cookie 读取或网页自动化。
+
+真实 1.9.5 的原生 OpenAI completions 路径使用 stream:true；桥每 5 秒发 SSE 注释保活，HTTP 断开即取消。兼容的 stream:false 无法发送心跳，可能受客户端 headersTimeout 影响，relay.nonStreamingWarning 会提示该限制。1.9.5 的连接测试默认 15 秒发出 abort，另有默认 1 秒宽限；子智能体默认超时 60 分钟，可由运行时配置覆盖，桥等待上限也可用 DEEPWRITE_SUBAGENT_RELAY_TIMEOUT_MS 调整。
+
+待接单时复用系统任务通知，遵循设置中的任务通知开关；即使窗口正在使用也可提示。超过 DEEPWRITE_SUBAGENT_RELAY_PENDING_WARN_MS（默认 10 分钟）未领取时再次提醒。系统可能限制通知显示；MCP 列表可随时查询状态。任务仅保存在进程内存，重启后丢失；完成和取消记录仅保留最近 50 条摘要，需要重新让主智能体派发未完成任务。
+
+此应用已完成真实 Gemini 网页接力验收；公开伴随程序另外支持首次设置安装路径和专用对话地址。使用者的模型、浏览器登录及 MCP 批准仍需自行配置，未验证所有远端模型。回退前正常关闭运行包，恢复自己备份的 app.asar、personal 材料与插件代码，无需覆盖作品或用户配置。具体边界见网页使用指南。

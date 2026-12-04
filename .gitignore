@@ -20,3 +20,6 @@ coverage/
 
 # Cross-session handoff notes; temporary, see .agents/skills/handoff/SKILL.md.
 /notes/handoff/
+
+# Local agent state and release working files.
+/.omx/
