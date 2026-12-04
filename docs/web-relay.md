@@ -1,6 +1,8 @@
 # 网页预设与子智能体自动接力
 
-Windows x64 发行包 `web-relay-20261204.1` 使用已验证的应用 `1.9.5-personal.dw-mcp.20261203.2`，另附可独立配置的 Gemini 网页自动接单伴随程序。
+Windows x64 发行包 `web-relay-20261204.2` 使用应用 `1.9.5-personal.dw-mcp.20261204.1`，另附可独立配置的 Gemini 网页自动接单伴随程序。
+
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 
 ## 下载与启动
 
@@ -17,9 +19,9 @@ Windows x64 发行包 `web-relay-20261204.1` 使用已验证的应用 `1.9.5-per
 | 团队读取 | `includePrompts:false` 轻量名册；`get_agent_team_member` 按需读取一个成员完整提示词 |
 | 本地接力桥 | 主智能体调用指定子智能体，OpenAI 兼容请求等待网页 MCP 领取和回传 |
 | 自动接单扩展 | 后台发现 pending 后向专用 Gemini 对话发送通用接单指令 |
-| MCP | 原生桥 33 项工具，dual-chat 代理 35 项，保留原连接入口与协议 |
+| MCP | 原生桥直连 33 项工具，MCP.cmd 直接启动原生桥 |
 
-此前的双对话、文档修订保护、历史加载优化和插件继续保留。`Start-DeepWrite.cmd` 默认启用接力桥；启动前设 `DEEPWRITE_SUBAGENT_RELAY=0` 可关闭。
+本版移除 dual-chat 与 writing-timer，保留文档修订保护、历史加载和其余三个插件。`Start-DeepWrite.cmd` 默认启用接力桥；启动前设 `DEEPWRITE_SUBAGENT_RELAY=0` 可关闭。
 
 ## 配置自己的团队
 

@@ -8,7 +8,6 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { clearTimeout, setTimeout } from "node:timers";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { setTimeout as delay } from "node:timers/promises";
 import { assertElectronLaunchAllowed } from "../../tools/electron-launch-environment.mjs";
 import { prepareSmokeWorkspace } from "../../apps/desktop/scripts/smoke-workspace.mjs";
@@ -234,7 +233,6 @@ export async function runElectronSmoke() {
   };
   let app;
   let client;
-  let proxy;
   let log = "";
   try {
     app = await electron.launch({
@@ -273,6 +271,12 @@ export async function runElectronSmoke() {
     assert.equal(status.appVersion, "1.9.5");
     const tools = await client.request("tools/list", {});
     assert.equal(tools.tools.length, 33);
+    for (const name of ["list_conversations", "read_conversation"]) {
+      assert.equal(
+        tools.tools.some((tool) => tool.name === name),
+        false
+      );
+    }
     report.checks.push(
       "unmodified native MCP bridge to real Electron Main and Core; 33 tools"
     );
@@ -402,61 +406,6 @@ export async function runElectronSmoke() {
     assert.equal(teamCompile.messages.length, 3);
     assert.deepEqual(teamCompile, autoCompile);
     assert.ok(teamCompile.webPrompt.includes("让事实保持一致。"));
-    const proxyDirectory = join(directory, "dual-chat");
-    await mkdir(proxyDirectory);
-    const payload = JSON.parse(
-      gunzipSync(
-        await readFile(join(repository, "personal/customizations.json.gz"))
-      ).toString("utf8")
-    );
-    for (const name of ["mcp.cjs", "mcp-client.cjs"]) {
-      const entry = payload.files.find(
-        (file) => file.path === `extensions/plugins/dual-chat/${name}`
-      );
-      assert.ok(entry, `Missing dual-chat ${name}`);
-      const content = Buffer.from(entry.data, "base64");
-      assert.equal(
-        createHash("sha256").update(content).digest("hex"),
-        entry.sha256
-      );
-      await writeFile(join(proxyDirectory, name), content);
-    }
-    proxy = bridgeClient(
-      {
-        ...environment,
-        DEEPWRITE_DUAL_NATIVE_BRIDGE: join(
-          nativeTree,
-          "out/main/extras/external-control/bridge-entry.js"
-        )
-      },
-      join(proxyDirectory, "mcp.cjs")
-    );
-    await proxy.start();
-    assert.equal((await proxy.request("tools/list", {})).tools.length, 35);
-    const [proxyList, proxyMember, proxyRoster, proxyCompiled] =
-      await Promise.all([
-        proxy.call("list_dw_presets", { source: "team", workType: "long" }),
-        proxy.call("get_agent_team_member", {
-          teamId: created.id,
-          subagentId: "星光执笔"
-        }),
-        proxy.call("list_agent_teams", {
-          teamId: created.id,
-          includePrompts: false
-        }),
-        proxy.call("compile_dw_preset", {
-          task: "盘点",
-          world: { rules: "直接世界规则" },
-          dialogueMode: "messages"
-        })
-      ]);
-    assert.deepEqual(proxyList, teamList);
-    assert.deepEqual(proxyMember, byName);
-    assert.deepEqual(proxyRoster, roster);
-    assert.deepEqual(proxyCompiled, autoCompile);
-    report.checks.push(
-      "original dual-chat proxy to real Main/Core: 35 tools and all four read calls"
-    );
     report.rosterBytes = rosterBytes;
     report.fullTeamBytes = Buffer.byteLength(JSON.stringify(current));
     report.checks.push(
@@ -470,7 +419,6 @@ export async function runElectronSmoke() {
     report.error = error.stack;
     throw error;
   } finally {
-    await proxy?.close();
     await client?.close();
     await app?.close();
     await writeFile(join(directory, "electron.log"), log);

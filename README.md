@@ -1,10 +1,12 @@
 # DeepWrite 1.9.5 · 网页预设与自动接力
 
-`personal-custom` 分支保存 **1.9.5-personal.dw-mcp.20261203.2**，基于官方 Windows x64 测试安装包，新增 DW 预设的网页 MCP 读取/编译、团队单成员读取、主智能体到网页的子智能体接力与 Gemini 自动接单扩展。
+`personal-custom` 分支保存 **1.9.5-personal.dw-mcp.20261204.1**，基于官方 Windows x64 测试安装包，新增 DW 预设的网页 MCP 读取/编译、团队单成员读取、主智能体到网页的子智能体接力与 Gemini 自动接单扩展。
 
-从 [Releases](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-web-relay-20261204.1) 下载 Windows 完整包。解压后运行 **DeepWrite/Start-DeepWrite.cmd**，MCP 入口为 **DeepWrite/MCP.cmd**。首次配置见 [网页使用指南](docs/web-relay.md) 和 [自动接单伴随程序](companions/gemini-auto-relay/README.md)，重建说明见 [PERSONAL.md](PERSONAL.md)。发布内容仅含软件，不包含作者预设、团队、作品、账号配置、密钥及授权。
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 
-保留同作品双对话、35 个代理 MCP 工具、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、插件和后台运行；保留官方 1.9.5 的历史字段，包括提案处理结果。
+从 [Releases](https://github.com/zxh1463114801-bot/deepwrite/releases/tag/personal-1.9.5-web-relay-20261204.2) 下载 Windows 完整包。解压后运行 **DeepWrite/Start-DeepWrite.cmd**，MCP 入口为 **DeepWrite/MCP.cmd**。首次配置见 [网页使用指南](docs/web-relay.md) 和 [自动接单伴随程序](companions/gemini-auto-relay/README.md)，重建说明见 [PERSONAL.md](PERSONAL.md)。发布内容仅含软件，不包含作者预设、团队、作品、账号配置、密钥及授权。
+
+原生 MCP 直连提供 33 个工具，保留 DW 预设、团队与网页接力、长篇结构管理、不同文档并发编辑、单文件版本和草稿冲突保护、大型历史 Worker 加载、历史列表恢复、插件和后台运行；保留官方 1.9.5 的历史字段，包括提案处理结果。
 
 公开源码截至本次查询仍标记 1.9.2，仓库 TypeScript 是源码参考；本次 1.9.5 的实际运行基线是官方安装包。定制仍通过经过校验的应用覆盖层和独立插件构建，直接运行上游 `pnpm build` 不会生成此个人版。
 

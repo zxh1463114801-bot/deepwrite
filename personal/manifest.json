@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "DeepWrite Personal",
-  "version": "1.9.5-personal.dw-mcp.20261203.2",
+  "version": "1.9.5-personal.dw-mcp.20261204.1",
   "upstreamVersion": "1.9.5",
   "upstreamCommit": null,
   "referenceSourceCommit": "f1541bc12ac4b8d253cc9814c1b5e1349fbb48ce",
@@ -12,12 +12,10 @@
   "electronVersion": "42.5.0",
   "baseAsarSha256": "36f00409eb101663604252722e6d177c4756b7de9d444128c6aca1eab5416527",
   "appAsarSha256": "c8b308c2e25aec2db296944f40497667ce7615c09887f9e247ded467e1edf27f",
-  "payloadSha256": "491163a5fd7edd14c7a8c83f77c2590e6ef2a9718ce112f6a6ed16780d8187e1",
-  "payloadFiles": 75,
-  "enabledPlugins": ["dual-chat", "writing-timer", "history-list-recovery"],
+  "payloadSha256": "03778f31998e6d4eef6fdc186de49ec355b8a2b67225797b90eb8664201afe92",
+  "payloadFiles": 67,
+  "enabledPlugins": ["history-list-recovery"],
   "availablePlugins": [
-    "dual-chat",
-    "writing-timer",
     "history-list-recovery",
     "focus-mode",
     "history-retention"
@@ -2335,15 +2333,15 @@
     }
   ],
   "verification": {
-    "nodeTests": 73,
+    "nodeTests": 71,
     "nodeTestsFailed": 0,
     "relayElectronScenarioGroups": 3,
-    "relayWakeupMs": 14,
-    "isolatedElectronReadScenarioGroups": 5,
+    "relayWakeupMs": 12,
+    "isolatedElectronReadScenarioGroups": 4,
     "isolatedElectronAsarLaunched": true,
     "isolatedRendererErrors": 0,
     "nativeMcpTools": 33,
-    "mcpTools": 35,
+    "mcpTools": 33,
     "compiledJsFiles": 405,
     "relativeModuleLinks": 2069,
     "exportBindings": 7643,
@@ -2354,19 +2352,29 @@
     "realGeminiWebTested": true,
     "realModelProvidersTested": false,
     "privateSyncLiveTested": false,
-    "deployedToUserRuntime": false,
+    "deployedToUserRuntime": true,
     "referenceSource": {
       "version": "1.9.2",
       "fullSuiteRunForThisRevision": true,
       "fullSuitePassed": true,
-      "durationMs": 1089755,
-      "report": "reference-check.json",
-      "scopedPassed": true
+      "durationMs": 1348477,
+      "report": "verification.json",
+      "scopedPassed": true,
+      "testFilesPassed": 1069,
+      "testsPassed": 7368,
+      "testsSkippedBySuite": 19
     },
     "nativeRelayDefaultEnabled": false,
     "launcherRelayDefaultEnabled": true,
     "publicCompanionSetupRequiresConfiguration": true,
-    "publicCompanionLiveBrowserTested": false
+    "publicCompanionLiveBrowserTested": false,
+    "retiredPluginsRemoved": true,
+    "directNativeMcpLauncher": true,
+    "historyPluginRegressionTests": 18,
+    "packageRegressionTests": 2,
+    "isolatedPluginUiVerified": true,
+    "realGeminiWebRetestedForThisRevision": false,
+    "userConfigurationPreservationVerified": true
   },
   "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins.",
   "previousReleaseVerification": {
@@ -2595,6 +2603,7 @@
     "bundledUserPresets": false,
     "bundledUserTeams": false,
     "bundledUserData": false,
-    "companion": "companions/gemini-auto-relay"
+    "companion": "companions/gemini-auto-relay",
+    "release": "web-relay-20261204.2"
   }
 }

@@ -2,13 +2,14 @@
 
 验证日期：2026-11-23（测试实例）。验证 CLI 的 `app call` / `agent` / `data` 本身就走这条通道。
 
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 Antigravity 选项验证于 2026-11-24（测试实例）。
 
 ## 1. 功能说明
 
 允许本机的外部智能体操作 DeepWrite。支持 Claude Code、Codex、DeepSeek Harness、ZCode、Kimi Code、Antigravity 等。
 
-外部智能体通过 MCP 桥接进程连到 App 的控制端点，可以使用 25 个白名单工具：
+外部智能体通过 MCP 桥接进程连到 App 的控制端点，个人运行包提供 33 个原生白名单工具（下文参考源码 CLI 清单仍为 25 项）：
 
 - 读写作品和资料库
 - 管理作品、文档、条目、团队
@@ -123,7 +124,7 @@ pnpm -s ctl app call write_document --args '{"workId":"<id>","documentId":"<文�
 
 ## 1.9.5 个人运行包的子智能体本地桥
 
-修订 `.20261203.2` 增加 list_subagent_relay_tasks、claim_subagent_relay_task、submit_subagent_relay_task，原生桥 33 项、dual-chat 35 项。MCP.cmd、原生桥协议和双侧会话路由保持原有入口，三个 Relay 工具都走原生桥。公开 1.9.2 的 TypeScript 工具目录不包含此运行包覆盖。
+当前修订 `1.9.5-personal.dw-mcp.20261204.1` 增加 list_subagent_relay_tasks、claim_subagent_relay_task、submit_subagent_relay_task，原生桥直连 33 项。MCP.cmd 直接启动原生桥，三个 Relay 工具都走原生桥。公开 1.9.2 的 TypeScript 工具目录不包含此运行包覆盖。
 
 DeepWrite.exe 本体的服务默认关闭，仅设置 DEEPWRITE_SUBAGENT_RELAY=1 时在 127.0.0.1 启动。Start-DeepWrite.cmd 在该变量未定义时默认设为 1；外部预设 DEEPWRITE_SUBAGENT_RELAY=0 可覆盖并关闭服务。给子智能体单独配置 `http://127.0.0.1:18960/v1`、模型 gemini-web-relay、密钥 dw-local-relay（可用环境变量替换）。主智能体使用常规模型，原生编译器完成 DW 预设与世界包拼装；MCP 客户端领取完整 webPrompt 并回传结果。配置步骤、分段限制、重领及回退说明见 PERSONAL.md。
 

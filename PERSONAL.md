@@ -1,34 +1,34 @@
 # DeepWrite 1.9.5 个人定制版
 
-版本：**1.9.5-personal.dw-mcp.20261203.2**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
+版本：**1.9.5-personal.dw-mcp.20261204.1**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
 
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 网页自动接力发行包及首次配置见 [网页使用指南](https://github.com/zxh1463114801-bot/deepwrite/blob/personal-custom/docs/web-relay.md)；伴随程序源码见 [gemini-auto-relay](https://github.com/zxh1463114801-bot/deepwrite/tree/personal-custom/companions/gemini-auto-relay)。发布包只带程序和通用源码，使用者自行导入自己的预设、团队及配置。
 
 ## 启动
 
-完整解压网页接力发行包，运行其中 **DeepWrite/Start-DeepWrite.cmd**。完整包包含 Electron、应用、插件宿主和五个插件，DeepWrite 本体无需另装 Node.js。启动前正常退出其他 DeepWrite 窗口，避免单实例机制转交给旧进程。自动接单伴随程序位于同级 gemini-auto-relay，需单独完成首次配置。
+完整解压网页接力发行包，运行其中 **DeepWrite/Start-DeepWrite.cmd**。完整包包含 Electron、应用、插件宿主和三个插件，DeepWrite 本体无需另装 Node.js。启动前正常退出其他 DeepWrite 窗口，避免单实例机制转交给旧进程。自动接单伴随程序位于同级 gemini-auto-relay，需单独完成首次配置。
 
-标准用户目录和用户自选作品目录继续由 DeepWrite 管理。完整包不包含私人作品、会话、模型密钥、同步凭据或外部智能体授权。默认启用 dual-chat、writing-timer、history-list-recovery；focus-mode 和 history-retention 按需开启。现有安装升级保留原插件开关与插件存储。
+标准用户目录和用户自选作品目录继续由 DeepWrite 管理。完整包不包含私人作品、会话、模型密钥、同步凭据或外部智能体授权。默认启用 history-list-recovery；focus-mode 和 history-retention 按需开启。dual-chat 与 writing-timer 已移除。
 
 ## 已迁移的定制
 
 | 定制 | 1.9.5 行为 |
 | --- | --- |
-| 双对话 | 同作品并排对话一、对话二，历史和草稿独立，关闭时保存两侧，MCP 可指定侧别 |
-| 外部 MCP | 原生桥 33 个工具，dual-chat 代理 35 个；包含 DW/团队读取、子智能体接单回传、长篇结构及双侧会话工具 |
+| 外部 MCP | 原生桥直连 33 个工具，包含 DW/团队读取、子智能体接单回传及长篇结构 |
 | 子智能体本地桥 | Start-DeepWrite.cmd 默认启用，可预设环境变量为 0 关闭；启用后挂起本机 OpenAI 请求，经既有 MCP 接单、分段回传并唤醒子智能体 |
 | 文档并发 | 内置和多个外部智能体可处理不同文档；同文件旧修订、未保存草稿仍受保护 |
 | 长篇结构 | 查询与批量修改分卷、剧情、章卡、事件、伏笔、人物和世界观，保留影响确认与回滚保护 |
 | 历史性能 | 大详情使用 Worker 解码，保留容量与取消保护，外部任务状态避免深监听 |
 | 历史恢复 | 加载失败后恢复轻量历史列表，原始会话不删除 |
-| 个人插件 | 插件宿主、番茄钟、可选专注模式和历史清理 |
+| 个人插件 | 插件宿主、历史列表恢复、可选专注模式和历史清理 |
 | 后台与同步 | 关闭后台节流，保留默认关闭的个人设备同步及清单读取优化 |
 
 保留官方 1.9.5 历史格式的 dwPreset 和 proposalOutcomes 字段。整部作品或资料库删除、还原点回滚、全局团队变更和重启仍保留运行状态保护。
 
 ## MCP
 
-支持批处理入口的客户端可直接运行完整路径 MCP.cmd。使用可执行入口时，将 DeepWrite.exe 作为 command，personal/plugins/dual-chat/mcp.cjs 作为参数，设置 ELECTRON_RUN_AS_NODE=1 与 DEEPWRITE_DUAL_NATIVE_BRIDGE=完整路径/resources/app.asar/out/main/extras/external-control/bridge-entry.js。先启动应用并按实际客户端批准授权。
+支持批处理入口的客户端可直接运行完整路径 MCP.cmd。使用可执行入口时，将 DeepWrite.exe 作为 command，完整路径 resources/app.asar/out/main/extras/external-control/bridge-entry.js 作为参数，设置 ELECTRON_RUN_AS_NODE=1。先启动应用并按实际客户端批准授权。
 
 ## 重建
 
@@ -49,7 +49,7 @@ personal/customizations.json.gz 是压缩 UTF-8 JSON，含定制覆盖文件、�
 
 ## 验证与边界
 
-已验证实际插件 Node 回归、真实新版 Core 并发与修订保护、Worker 加载及新历史字段、全应用模块链接，以及隔离 Electron 的双侧并发、MCP 操作、草稿保存和关闭重开。准确计数和结果见 personal/manifest.json 的 verification 与交付目录验证报告。
+已验证实际插件 Node 回归、真实新版 Core 并发与修订保护、Worker 加载及新历史字段、全应用模块链接，以及此前隔离 Electron 的 MCP 操作、草稿保存和关闭重开；本版结果以本次交付验证报告为准。准确计数和结果见 personal/manifest.json 的 verification 与交付目录验证报告。
 
 私有同步依赖原有受限服务端形状；本次验证保留代码与默认关闭状态，没有连接真实同步端执行同步。模型验收使用合成响应，不代表所有第三方模型供应商都已实测。公开包不携带本机账号或运行授权。
 
@@ -88,3 +88,7 @@ claim/submit 保留写类授权和审计，同时显式绕过外部写队列，�
 待接单时复用系统任务通知，遵循设置中的任务通知开关；即使窗口正在使用也可提示。超过 DEEPWRITE_SUBAGENT_RELAY_PENDING_WARN_MS（默认 10 分钟）未领取时再次提醒。系统可能限制通知显示；MCP 列表可随时查询状态。任务仅保存在进程内存，重启后丢失；完成和取消记录仅保留最近 50 条摘要，需要重新让主智能体派发未完成任务。
 
 此应用已完成真实 Gemini 网页接力验收；公开伴随程序另外支持首次设置安装路径和专用对话地址。使用者的模型、浏览器登录及 MCP 批准仍需自行配置，未验证所有远端模型。回退前正常关闭运行包，恢复自己备份的 app.asar、personal 材料与插件代码，无需覆盖作品或用户配置。具体边界见网页使用指南。
+
+
+
+本次公开优化包括少一个 MCP 代理进程层、删除失效 iframe 访问，以及 dispose 后的 UI guard；没有据此承诺整体性能提升。

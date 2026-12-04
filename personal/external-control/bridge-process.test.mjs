@@ -1,16 +1,7 @@
 import assert from "node:assert/strict";
-import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile
-} from "node:fs/promises";
-import { createRequire } from "node:module";
+import { chmod, mkdtemp, rm } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -18,8 +9,7 @@ import process from "node:process";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { clearTimeout, setTimeout } from "node:timers";
-import { fileURLToPath, pathToFileURL, URL } from "node:url";
-import { gunzipSync } from "node:zlib";
+import { pathToFileURL } from "node:url";
 import { contracts, nativeRegion, nativeTree } from "./native-test-support.mjs";
 
 const controlPaths = await import(
@@ -57,9 +47,6 @@ const { createExternalControlServer } = nativeRegion(
 const bridgeEntry = join(
   nativeTree,
   "out/main/extras/external-control/bridge-entry.js"
-);
-const payloadFile = fileURLToPath(
-  new URL("../customizations.json.gz", import.meta.url)
 );
 const clientInfo = { name: "DW 隔离协议验证🧪", version: "test-1.9.5" };
 const readOnly = {
@@ -227,23 +214,6 @@ function startMcp(entry, env, cwd) {
   };
 }
 
-async function decodeProxy(directory) {
-  const payload = JSON.parse(
-    gunzipSync(await readFile(payloadFile)).toString("utf8")
-  );
-  await mkdir(directory);
-  for (const name of ["mcp.cjs", "mcp-client.cjs"]) {
-    const entry = payload.files.find(
-      (file) => file.path === `extensions/plugins/dual-chat/${name}`
-    );
-    assert.ok(entry, `Missing original dual-chat ${name}`);
-    const data = Buffer.from(entry.data, "base64");
-    assert.equal(createHash("sha256").update(data).digest("hex"), entry.sha256);
-    await writeFile(join(directory, name), data, { flag: "wx" });
-  }
-  return join(directory, "mcp.cjs");
-}
-
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "deepwrite-bridge-process-"));
   const controlDirectory = join(root, "isolated-control");
@@ -294,10 +264,7 @@ async function fixture(t) {
   });
   const env = {
     ...process.env,
-    DEEPWRITE_CONTROL_DIR: controlDirectory,
-    DEEPWRITE_DUAL_CONTROL_DIRECTORY: join(root, "unused-plugin-control"),
-    DEEPWRITE_DUAL_NATIVE_BRIDGE: bridgeEntry,
-    DEEPWRITE_EXTERNAL_CONTROL_USER_DATA: join(root, "unused-app-data")
+    DEEPWRITE_CONTROL_DIR: controlDirectory
   };
   delete env.ELECTRON_RUN_AS_NODE;
   return {
@@ -312,7 +279,7 @@ async function fixture(t) {
   };
 }
 
-async function exercise(client, toolCount, state) {
+async function exercise(client, state) {
   const initialized = await client.request("initialize", {
     protocolVersion: "2025-03-26",
     capabilities: {},
@@ -322,8 +289,14 @@ async function exercise(client, toolCount, state) {
   assert.equal(initialized.serverInfo.version, "1.9.5");
   client.notify("notifications/initialized");
   const { tools } = await client.request("tools/list", {});
-  assert.equal(tools.length, toolCount);
-  assert.equal(new Set(tools.map(({ name }) => name)).size, toolCount);
+  assert.equal(tools.length, 33);
+  assert.equal(new Set(tools.map(({ name }) => name)).size, 33);
+  for (const name of ["list_conversations", "read_conversation"]) {
+    assert.equal(
+      tools.some((tool) => tool.name === name),
+      false
+    );
+  }
   for (const { name } of cases.slice(0, 3)) {
     const tool = tools.find((entry) => entry.name === name);
     assert.ok(tool, `Missing MCP tool ${name}`);
@@ -345,10 +318,6 @@ async function exercise(client, toolCount, state) {
       readOnlyHint: name === "list_subagent_relay_tasks"
     });
     assert.equal(tool.inputSchema.type, "object");
-  }
-  if (toolCount === 35) {
-    assert.ok(tools.some(({ name }) => name === "list_conversations"));
-    assert.ok(tools.some(({ name }) => name === "read_conversation"));
   }
   for (const entry of cases) {
     const result = await client.request("tools/call", {
@@ -372,41 +341,6 @@ test(
   { timeout: 20_000 },
   async (t) => {
     const state = await fixture(t);
-    await exercise(state.start(bridgeEntry), 33, state);
+    await exercise(state.start(bridgeEntry), state);
   }
 );
-
-test(
-  "original dual-chat proxy exposes 35 tools and forwards all new calls to the native bridge",
-  { timeout: 20_000 },
-  async (t) => {
-    const state = await fixture(t);
-    const proxy = await decodeProxy(join(state.root, "original-dual-chat"));
-    await exercise(state.start(proxy), 35, state);
-  }
-);
-
-test("original dual-chat routing leaves preset and relay tools on the native path", async (t) => {
-  const state = await fixture(t);
-  const proxy = await decodeProxy(join(state.root, "original-dual-chat"));
-  const { shouldRoute } = createRequire(import.meta.url)(proxy);
-  for (const { name, args } of [...cases.slice(0, 3), ...relayCases]) {
-    assert.equal(shouldRoute(name, args), false);
-    assert.equal(
-      shouldRoute(name, {
-        ...args,
-        conversation: "secondary",
-        newConversation: true,
-        sessionId: "fixture-session",
-        runId: "dual2_fixture"
-      }),
-      false
-    );
-  }
-  assert.equal(
-    shouldRoute("read_conversation", { conversation: "secondary" }),
-    true
-  );
-  assert.equal(shouldRoute("run_agent", { conversation: "secondary" }), true);
-  assert.deepEqual(state.calls, []);
-});

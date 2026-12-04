@@ -118,8 +118,7 @@ function packageAssets() {
         "@echo off",
         "setlocal",
         'set "ELECTRON_RUN_AS_NODE=1"',
-        'set "DEEPWRITE_DUAL_NATIVE_BRIDGE=%~dp0resources\\app.asar\\out\\main\\extras\\external-control\\bridge-entry.js"',
-        '"%~dp0DeepWrite.exe" "%~dp0personal\\plugins\\dual-chat\\mcp.cjs" %*',
+        '"%~dp0DeepWrite.exe" "%~dp0resources\\app.asar\\out\\main\\extras\\external-control\\bridge-entry.js" %*',
         ""
       ].join("\r\n")
     ],
