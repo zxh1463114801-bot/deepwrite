@@ -137,4 +137,67 @@ test("real Core chapter batch commits all outputs, preserves revisions, rejects 
   });
   assert.ok(budget.usedCharacters <= 5);
   assert.ok(budget.omitted.length > 0);
+  for (const [name, body, expected] of [
+    [
+      "reasoning and delivery around an outer fence",
+      "<推演>隐藏</推演><交付>\n```markdown\n正文😀\n```\n</交付>",
+      "正文😀"
+    ],
+    [
+      "outer fence around reasoning and delivery",
+      "```md\n<推演>隐藏</推演><交付>正文</交付>\n```",
+      "正文"
+    ],
+    ["delivery around reasoning", "<交付><推演>隐藏</推演>正文</交付>", "正文"],
+    [
+      "real code blocks inside the body",
+      "<推演>隐藏</推演><交付>说明\n```js\nconst value = 1;\n```\n结尾</交付>",
+      "说明\n```js\nconst value = 1;\n```\n结尾"
+    ]
+  ])
+    await t.test(name, async () => {
+      const prepared = await tools.prepareChapterContext(state, {
+        workId,
+        chapterNo: 1
+      });
+      const result = await tools.commitChapter(state, {
+        workId,
+        chapterNo: 1,
+        documents: { body },
+        baseRevisions: prepared.baseRevisions
+      });
+      assert.equal(result.applied, true);
+      assert.equal(
+        (await long.readDocument({ bookId: workId, fileId: entry.body.id }))
+          .content,
+        expected
+      );
+    });
+  for (const body of [
+    "<交付><推演>未闭合</交付>",
+    "<推演>外层<推演>内层</推演><交付>正文</交付>"
+  ])
+    await t.test("malformed reasoning never reaches Core writes", async () => {
+      const prepared = await tools.prepareChapterContext(state, {
+        workId,
+        chapterNo: 1
+      });
+      const before = await long.readDocument({
+        bookId: workId,
+        fileId: entry.body.id
+      });
+      await assert.rejects(
+        tools.commitChapter(state, {
+          workId,
+          chapterNo: 1,
+          documents: { body },
+          baseRevisions: prepared.baseRevisions
+        }),
+        /推演标签/
+      );
+      assert.deepEqual(
+        await long.readDocument({ bookId: workId, fileId: entry.body.id }),
+        before
+      );
+    });
 });

@@ -77,6 +77,10 @@ export class SubagentRelayBroker {
           task.reason = "restart";
           this.storage.append(task);
           interrupted++;
+        } else if (task.status === "interrupted" && task.restartNoticePending) {
+          delete task.restartNoticePending;
+          this.storage.append(task);
+          interrupted++;
         }
         this.tasks.set(task.taskId, task);
       }
@@ -378,7 +382,7 @@ export class SubagentRelayBroker {
     for (const task of [...this.tasks.values()])
       if (["pending", "claimed"].includes(task.status)) {
         const res = task.res;
-        this.terminal(task, "cancelled");
+        this.terminal(task, "interrupted", "restart");
         res?.destroy();
       }
     const server = this.server;
@@ -707,10 +711,14 @@ export class SubagentRelayBroker {
     Object.assign(task, next);
     this.scheduleLease(task);
     clearTimeout(task.warning);
-    let prompt = task.webPrompt;
-    if (task.continuesTaskId && input.continuesTaskId === task.continuesTaskId)
-      prompt = task.continuationPrompt;
     const staticStale = input.staticHash !== task.staticHash;
+    let prompt = task.webPrompt;
+    if (
+      !staticStale &&
+      task.continuesTaskId &&
+      input.continuesTaskId === task.continuesTaskId
+    )
+      prompt = task.continuationPrompt;
     if (!staticStale) prompt = prompt.replace(task.systemPrefix, "");
     return {
       found: true,
@@ -828,37 +836,52 @@ export class SubagentRelayBroker {
       input.partIndex !== undefined ||
       input.final === false ||
       task.parts.length > 0;
+    const expected = input.contentChars ?? task.expectedChars;
     if (
+      task.expectedChars !== undefined &&
+      input.contentChars !== undefined &&
+      input.contentChars !== task.expectedChars
+    )
+      return reject(`contentChars 与已保存的 ${task.expectedChars} 不一致。`);
+    if (input.final === false && calls.length)
+      this.invalid("工具调用只能在最终分段提交。");
+    const duplicate =
       segmented &&
       Number.isInteger(input.partIndex) &&
       input.partIndex >= 0 &&
-      input.partIndex < task.parts.length
-    ) {
+      input.partIndex < task.parts.length;
+    if (duplicate) {
       if (task.parts[input.partIndex] !== input.content)
         return reject(
           `分段 ${input.partIndex} 与已保存内容冲突，请先查询 get_subagent_relay_submission。`
         );
-      return {
-        taskId: task.taskId,
-        status: task.status,
-        accepted: !late,
-        duplicate: true,
-        final: false,
-        nextPartIndex: task.parts.length,
-        receivedChars: task.parts.join("").length
-      };
+      if (input.final === false) {
+        if (!late && task.status === "claimed") this.renewLease(input);
+        return {
+          taskId: task.taskId,
+          status: task.status,
+          accepted: !late,
+          duplicate: true,
+          final: false,
+          nextPartIndex: task.parts.length,
+          receivedChars: task.parts.join("").length
+        };
+      }
+      if (input.partIndex !== task.parts.length - 1)
+        return reject("只能用最后一个已保存分片确认完成。");
     }
     if (
       segmented &&
+      !duplicate &&
       (!Number.isInteger(input.partIndex) ||
         input.partIndex < 0 ||
         input.partIndex > 19 ||
         input.partIndex !== task.parts.length)
     )
       return reject(`分段乱序或缺段；下一段必须是 ${task.parts.length}。`);
-    if (input.final === false && calls.length)
-      this.invalid("工具调用只能在最终分段提交。");
-    const raw = (segmented ? task.parts.join("") : "") + (input.content ?? "");
+    const raw =
+      (segmented ? task.parts.join("") : "") +
+      (duplicate ? "" : (input.content ?? ""));
     if (raw.length > 400000) this.invalid("累计正文不得超过 400000 字符。");
     if (late && input.final !== false) {
       const savedAs = this.storage.orphan(task, raw);
@@ -877,13 +900,6 @@ export class SubagentRelayBroker {
         receivedChars: raw.length
       };
     }
-    const expected = input.contentChars ?? task.expectedChars;
-    if (
-      task.expectedChars !== undefined &&
-      input.contentChars !== undefined &&
-      input.contentChars !== task.expectedChars
-    )
-      return reject(`contentChars 与已保存的 ${task.expectedChars} 不一致。`);
     if (input.final === false) {
       this.storage.saveParts(
         task,
@@ -892,6 +908,7 @@ export class SubagentRelayBroker {
       );
       task.parts.push(input.content ?? "");
       task.expectedChars = expected;
+      if (!late && task.status === "claimed") this.renewLease(input);
       const savedAs = late ? this.storage.orphan(task, raw) : null;
       if (savedAs) {
         task.savedAs = savedAs;
@@ -945,9 +962,11 @@ export class SubagentRelayBroker {
       ...(repaired ? { repairedClosingTag: true } : {})
     };
   }
-  terminal(task, status) {
+  terminal(task, status, reason) {
     if (!["pending", "claimed"].includes(task.status)) return;
     task.status = status;
+    if (reason) task.reason = reason;
+    if (status === "interrupted") task.restartNoticePending = true;
     task.completedAt = new Date(this.now()).toISOString();
     try {
       this.storage.append(task);

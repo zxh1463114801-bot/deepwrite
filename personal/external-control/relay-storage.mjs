@@ -67,6 +67,7 @@ export class RelayStorage {
       "claimTokenHash",
       "leaseExpiresAt",
       "reason",
+      "restartNoticePending",
       "savedAs"
     ];
     return Object.fromEntries(

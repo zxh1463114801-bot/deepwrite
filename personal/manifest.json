@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "DeepWrite Personal",
-  "version": "1.9.5-personal.dw-mcp.20261205.1",
+  "version": "1.9.5-personal.dw-mcp.20261205.2",
   "upstreamVersion": "1.9.5",
   "upstreamCommit": null,
   "referenceSourceCommit": "f1541bc12ac4b8d253cc9814c1b5e1349fbb48ce",
@@ -11,8 +11,8 @@
   "arch": "x64",
   "electronVersion": "42.5.0",
   "baseAsarSha256": "36f00409eb101663604252722e6d177c4756b7de9d444128c6aca1eab5416527",
-  "appAsarSha256": "509ab17b127b9dffe2d8756ed4de39c01cac0c53e5921d98c7c57b884ffb3d10",
-  "payloadSha256": "ca2ead1a12164a8996f63314736d72f1f69b312e03d4861511db883aac2abcbe",
+  "appAsarSha256": "6e5af81748f6c9464e3e43a84ad66f63a1790a38701c797937848d9a134f78dd",
+  "payloadSha256": "cc2ed3d466dcacb79d4d64f98e96b216cba2708bf228d452b3e08635e2bde18c",
   "payloadFiles": 81,
   "enabledPlugins": ["history-list-recovery"],
   "availablePlugins": [
@@ -163,7 +163,7 @@
     },
     {
       "path": "out/main/extras/external-control/chapter-tools.mjs",
-      "sha256": "d20de916a4695b95ccf68b67d219033df88230ed85b6876f51a5399ff4ce3fe1"
+      "sha256": "fa018d6c876345d9e98b09ec65d2f3a051e2623cc7dcbd778773452197b64405"
     },
     {
       "path": "out/main/extras/external-control/gem-context.mjs",
@@ -183,15 +183,15 @@
     },
     {
       "path": "out/main/extras/external-control/relay-contracts.mjs",
-      "sha256": "f70f12fed648c1b5ac9f803c34e0e95d101bfab6847e642ae11ae818321210aa"
+      "sha256": "5ac31037a850959695f252aab5a05359f4bcf172e08e0bd8ee1a6b2a86f2895d"
     },
     {
       "path": "out/main/extras/external-control/relay-storage.mjs",
-      "sha256": "9e173648c68ff467772677d30fccb59cc0a6b0f6c5e20e5e95abdd394acd44b3"
+      "sha256": "66ef4d043306b198995a3530efba732e283a33fe65b9b9dbae6a7076d65e9654"
     },
     {
       "path": "out/main/extras/external-control/subagent-relay.mjs",
-      "sha256": "a45e86aee4bb0490c116ca5196a92c2172d11c1cccdc7c59bc3802ff3f9dea55"
+      "sha256": "6e0c55345a146728d864fad3c8b5f56e1532f7ceffae659b6441b9694422305f"
     },
     {
       "path": "out/main/extras/external-control/team-read-tools.mjs",
@@ -199,7 +199,7 @@
     },
     {
       "path": "out/main/index.js",
-      "sha256": "60df8c512453e81b55c8799105b5ede2edb0d3e81b54ebbcce64a4afa5b095b8"
+      "sha256": "05f80aa7e351d8d166cea12fe10e8578a00a77813e62f2b2b0ec19393399dee0"
     },
     {
       "path": "out/main/utilities/agent-entry.js",
@@ -879,7 +879,7 @@
     },
     {
       "path": "out/renderer/assets/SKILL-DZnM-HA_.js",
-      "sha256": "1d8b6bb0c9e046543c9453d6f3f19adf28cf9c94c579e643527cde6c37704ac9"
+      "sha256": "b9b322e83017cf0f443c2c054b7e8fdd8d0cc215b4152d3da2ee9f0100775d53"
     },
     {
       "path": "out/renderer/assets/SaveConflictDialog-C8yfgGrW.css",
@@ -2350,33 +2350,26 @@
   ],
   "verification": {
     "nativeTests": {
-      "passed": 85,
+      "passed": 96,
       "failed": 0,
       "skipped": 0,
       "report": "native-tests.log"
     },
     "nativeMcpTools": 39,
     "isolatedElectron": [
-      "relay-electron-smoke-mlmW9e/result.json",
-      "electron-smoke-dEnisR/result.json",
-      "electron-smoke-7if6cD/result.json"
+      "relay-electron-smoke-EP7pJw/result.json",
+      "electron-smoke-HT7oFM/result.json"
     ],
     "mainModuleSyntax": true,
     "referenceSourceCheck": {
       "report": "check-all.log",
       "ok": false,
-      "unchangedFormattingFailures": 4063,
-      "initialFailedTests": 2,
-      "isolatedRetry": {
-        "passed": 9,
-        "failed": 0,
-        "report": "reference-retry.log"
-      }
+      "details": "See publicReport for the current full-repository check result."
     },
+    "publicReport": "docs/relay-optimizations-verification.md",
     "realModelProvidersTested": false,
     "browserAutomationTested": false,
-    "installedBaselinePreserved": true,
-    "publicReport": "docs/relay-optimizations-verification.md"
+    "installedBaselinePreserved": true
   },
   "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins.",
   "previousReleaseVerification": {
@@ -2606,7 +2599,7 @@
     "bundledUserTeams": false,
     "bundledUserData": false,
     "companion": "companions/gemini-auto-relay",
-    "release": "dw-optimizations-20261205.1",
+    "release": "dw-boundary-fixes-20261205.2",
     "companionUnchanged": true
   },
   "previousVersionVerification": {
@@ -2654,6 +2647,39 @@
       "isolatedPluginUiVerified": true,
       "realGeminiWebRetestedForThisRevision": false,
       "userConfigurationPreservationVerified": true
+    }
+  },
+  "previousBoundaryVerification": {
+    "version": "1.9.5-personal.dw-mcp.20261205.1",
+    "verification": {
+      "nativeTests": {
+        "passed": 85,
+        "failed": 0,
+        "skipped": 0,
+        "report": "native-tests.log"
+      },
+      "nativeMcpTools": 39,
+      "isolatedElectron": [
+        "relay-electron-smoke-mlmW9e/result.json",
+        "electron-smoke-dEnisR/result.json",
+        "electron-smoke-7if6cD/result.json"
+      ],
+      "mainModuleSyntax": true,
+      "referenceSourceCheck": {
+        "report": "check-all.log",
+        "ok": false,
+        "unchangedFormattingFailures": 4063,
+        "initialFailedTests": 2,
+        "isolatedRetry": {
+          "passed": 9,
+          "failed": 0,
+          "report": "reference-retry.log"
+        }
+      },
+      "realModelProvidersTested": false,
+      "browserAutomationTested": false,
+      "installedBaselinePreserved": true,
+      "publicReport": "docs/relay-optimizations-verification.md"
     }
   }
 }

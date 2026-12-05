@@ -391,7 +391,8 @@ test("shutdown destroys every pending response and clears task resources", async
   assert.ok(
     tasks.every(
       (task) =>
-        task.status === "cancelled" &&
+        task.status === "interrupted" &&
+        task.reason === "restart" &&
         !task.res &&
         !task.cleanup &&
         !task.heartbeat &&

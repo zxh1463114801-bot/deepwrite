@@ -203,17 +203,22 @@ export function createChapterTools({
   }
   function cleanBody(body) {
     let content = body.trim();
-    const fence = /^```(?:markdown|md|text)?\r?\n([\s\S]*)\r?\n```$/u.exec(
-      content
-    );
-    if (fence && !/^```/mu.test(fence[1])) content = fence[1];
-    if (content.startsWith("<推演>")) {
-      const closing = content.indexOf("</推演>");
-      if (closing < 0) throw invalid("正文带有未闭合的推演标签。");
-      content = content.slice(closing + "</推演>".length).trim();
+    while (content) {
+      const previous = content;
+      const fence = /^```(?:markdown|md|text)?\r?\n([\s\S]*)\r?\n```$/u.exec(
+        content
+      );
+      if (fence && !/^\s*```/mu.test(fence[1])) content = fence[1].trim();
+      if (content.startsWith("<推演>")) {
+        const closing = content.indexOf("</推演>");
+        if (closing < 0 || content.slice(4, closing).includes("<推演>"))
+          throw invalid("正文带有未闭合或嵌套的推演标签。");
+        content = content.slice(closing + "</推演>".length).trim();
+      }
+      if (content.startsWith("<交付>") && content.endsWith("</交付>"))
+        content = content.slice(4, -5).trim();
+      if (content === previous) break;
     }
-    if (content.startsWith("<交付>") && content.endsWith("</交付>"))
-      content = content.slice(4, -5).trim();
     if (!content) throw invalid("正文不能为空。");
     return content;
   }

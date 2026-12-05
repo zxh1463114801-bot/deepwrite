@@ -119,6 +119,144 @@ test("identical repeated parts are idempotent; conflicting parts do not corrupt 
   );
 });
 
+test("the saved last part can finalize without duplicating content and still validates the whole response", (t) => {
+  const f = setup(t);
+  const task = f.task();
+  let delivered;
+  f.broker.deliver = (_task, content) => {
+    delivered = content;
+  };
+  const claim = f.broker.claim().task;
+  const first = {
+    ...claim,
+    partIndex: 0,
+    final: false,
+    content: "<推演>判断</推演>"
+  };
+  const last = {
+    ...claim,
+    partIndex: 1,
+    final: false,
+    content: "<交付>正文😀</交付>"
+  };
+  const content = first.content + last.content;
+  assert.equal(f.broker.submit(first).accepted, true);
+  assert.equal(f.broker.submit(last).accepted, true);
+  assert.equal(f.broker.submit({ ...first, final: true }).accepted, false);
+  assert.equal(
+    f.broker.submit({
+      ...last,
+      final: true,
+      contentChars: content.length + 1
+    }).accepted,
+    false
+  );
+  assert.equal(task.status, "claimed");
+  assert.deepEqual(f.broker.storage.loadParts(claim).parts, [
+    first.content,
+    last.content
+  ]);
+  const result = f.broker.submit({
+    ...last,
+    final: true,
+    contentChars: content.length
+  });
+  assert.equal(result.accepted, true);
+  assert.equal(result.status, "completed");
+  assert.equal(result.deliveredChars, content.length);
+  assert.equal(delivered, content);
+  assert.equal(f.broker.submit({ ...last, final: true }).accepted, false);
+});
+
+test("a saved incomplete final part cannot bypass tag validation", (t) => {
+  const f = setup(t);
+  const task = f.task();
+  const claim = f.broker.claim().task;
+  const part = {
+    ...claim,
+    partIndex: 0,
+    final: false,
+    content: "<推演>判断</推演><交付>未闭合"
+  };
+  assert.equal(f.broker.submit(part).accepted, true);
+  const result = f.broker.submit({ ...part, final: true });
+  assert.equal(result.accepted, false);
+  assert.match(result.message, /缺少 <\/交付>/);
+  assert.equal(task.status, "claimed");
+});
+
+test("accepted parts and identical retries renew leases without changing the request deadline", (t) => {
+  const f = setup(t, { DEEPWRITE_SUBAGENT_RELAY_LEASE_MS: "1000" });
+  const task = f.task();
+  const deadline = { synthetic: "original request deadline" };
+  task.deadline = deadline;
+  const claim = f.broker.claim().task;
+  const part = {
+    ...claim,
+    partIndex: 0,
+    final: false,
+    content: "<推演>判断</推演>"
+  };
+  f.advance(900);
+  assert.equal(f.broker.submit(part).accepted, true);
+  const leaseAfterPart = Date.parse(task.leaseExpiresAt);
+  assert.equal(leaseAfterPart, Date.parse(claim.leaseExpiresAt) + 900);
+  f.advance(900);
+  assert.equal(f.broker.submit(part).duplicate, true);
+  assert.equal(Date.parse(task.leaseExpiresAt), leaseAfterPart + 900);
+  const leaseAfterRetry = task.leaseExpiresAt;
+  f.advance(500);
+  for (const invalid of [
+    { ...part, content: "conflict" },
+    { ...part, claimToken: "invalid" },
+    { ...part, partIndex: 2 },
+    { ...part, final: true }
+  ])
+    assert.equal(f.broker.submit(invalid).accepted, false);
+  assert.equal(task.leaseExpiresAt, leaseAfterRetry);
+  assert.equal(task.deadline, deadline);
+  f.advance(501);
+  assert.equal(f.broker.list().counts.pending, 1);
+});
+
+test("graceful shutdown persists restart interruption, preserves orphan recovery and notifies only once", async (t) => {
+  const f = setup(t);
+  const task = f.task();
+  const claim = f.broker.claim().task;
+  f.broker.submit({
+    ...claim,
+    partIndex: 0,
+    final: false,
+    content: "<推演>判断</推演>"
+  });
+  const cancelled = f.task();
+  f.broker.terminal(cancelled, "cancelled");
+  await f.broker.stop();
+  assert.equal(task.status, "interrupted");
+  assert.equal(task.reason, "restart");
+  assert.equal(cancelled.status, "cancelled");
+  const beforeNotices = f.notices.length;
+  const restarted = new SubagentRelayBroker(f.options);
+  assert.equal(restarted.list().counts.interrupted, 1);
+  assert.deepEqual(restarted.submissionStatus(claim).receivedParts, [0]);
+  assert.equal(
+    f.notices
+      .slice(beforeNotices)
+      .filter((x) => x.message.includes("因重启中断")).length,
+    1
+  );
+  const result = restarted.submit({
+    ...claim,
+    partIndex: 1,
+    content: "<交付>迟到正文</交付>"
+  });
+  assert.equal(result.accepted, false);
+  assert.match(readFileSync(result.savedAs, "utf8"), /判断.*迟到正文/s);
+  const afterNotices = f.notices.length;
+  new SubagentRelayBroker(f.options);
+  assert.equal(f.notices.length, afterNotices);
+});
+
 test("restart journals metadata only and saves authenticated orphan output", (t) => {
   const f = setup(t);
   f.task();
@@ -257,7 +395,8 @@ test("tool history is incremental only after exact prior reply and explicit conv
   assert.match(full.webPrompt, /PRIVATE-TASK-PREVIEW/);
   const delta = f.broker.claim({
     ...full,
-    continuesTaskId: previous.taskId
+    continuesTaskId: previous.taskId,
+    staticHash: next.staticHash
   }).task;
   assert.equal(delta.webPrompt.includes("PRIVATE-TASK-PREVIEW"), false);
   assert.match(delta.webPrompt, /下一步/);
@@ -274,4 +413,37 @@ test("tool history is incremental only after exact prior reply and explicit conv
     ).continuesTaskId,
     undefined
   );
+});
+
+test("continuation with missing or stale static acknowledgement falls back to full rules and history", (t) => {
+  const f = setup(t);
+  const previous = f.task();
+  const messages = globalThis.structuredClone(previous.messages);
+  const claim = f.broker.claim().task;
+  const content = "<推演>判断</推演><交付>结果</交付>";
+  f.broker.submit({ ...claim, content });
+  const next = f.broker.createTask(
+    {
+      messages: [
+        ...messages,
+        { role: "assistant", content },
+        { role: "user", content: "下一步" }
+      ]
+    },
+    { destroy() {} }
+  );
+  f.broker.tasks.set(next.taskId, next);
+  const nextClaim = f.broker.claim().task;
+  for (const hash of [undefined, "stale-static-hash"]) {
+    const fallback = f.broker.claim({
+      ...nextClaim,
+      continuesTaskId: previous.taskId,
+      staticHash: hash
+    }).task;
+    assert.equal(fallback.staticStale, true);
+    assert.match(fallback.webPrompt, /【系统角色与规则】/);
+    assert.match(fallback.webPrompt, /当前子智能体：写手/);
+    assert.match(fallback.webPrompt, /PRIVATE-TASK-PREVIEW/);
+    assert.match(fallback.webPrompt, /下一步/);
+  }
 });

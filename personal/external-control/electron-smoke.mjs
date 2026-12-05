@@ -325,7 +325,7 @@ export async function runElectronSmoke() {
       workId,
       chapterNo: 1,
       documents: {
-        body: "<推演>不入正文</推演><交付>隔离章节正文。</交付>",
+        body: "<推演>不入正文</推演><交付>\n```markdown\n隔离章节正文。\n```\n</交付>",
         handoff: "隔离交接。",
         characterState: "隔离人物状态。",
         foreshadowing: "隔离伏笔。"

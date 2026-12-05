@@ -162,7 +162,7 @@ export function createRelaySchemas(z) {
         .boolean()
         .optional()
         .describe(
-          "Defaults to true. Set false for non-final segments; the task completes only on the final segment."
+          "Defaults to true. Set false to save a segment. Resubmit the identical saved last segment with true to finalize; complete length and tags are still validated."
         ),
       contentChars: z
         .number()

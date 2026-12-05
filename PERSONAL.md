@@ -1,6 +1,6 @@
 # DeepWrite 1.9.5 个人定制版
 
-版本：**1.9.5-personal.dw-mcp.20261205.1**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
+版本：**1.9.5-personal.dw-mcp.20261205.2**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
 
 本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件已从当前发行材料中移除；本次本体优化同时更新 app.asar。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 网页自动接力发行包及首次配置见 [网页使用指南](https://github.com/zxh1463114801-bot/deepwrite/blob/personal-custom/docs/web-relay.md)；伴随程序源码见 [gemini-auto-relay](https://github.com/zxh1463114801-bot/deepwrite/tree/personal-custom/companions/gemini-auto-relay)。发布包只带程序和通用源码，使用者自行导入自己的预设、团队及配置。
@@ -97,6 +97,6 @@ claim/submit 保留写类授权和审计，同时显式绕过外部写队列，�
 
 本次只改DW本体、外控MCP和通用Gem指令，不改自动接单伴随程序、浏览器扩展或网页自动化。详细操作、边界及回滚见 [中转优化说明](docs/relay-optimizations.md)，测试范围与未通过的全仓基线见 [验证说明](docs/relay-optimizations-verification.md)。新增6个MCP工具，原生共39个。旧客户端不传新参数仍获得完整提示。
 
-领单默认租约15分钟，renew_subagent_relay_lease续期。get_subagent_relay_submission读取已持久化分片；重复同一分片幂等，不同内容报冲突。建议每段15000个UTF-16码元；contentChars表示整篇总长度。取消后使用有效令牌提交的正文保存至用户目录subagent-relay/orphans，不能唤醒已取消的请求。
+领单默认租约15分钟，renew_subagent_relay_lease及有效分片提交续期，不延长整个请求超时。get_subagent_relay_submission读取已持久化分片；重复同一分片幂等，不同内容报冲突，已保存末段可用原内容及final:true确认完成。建议每段15000个UTF-16码元；contentChars表示整篇总长度。正常退出与异常重启均记录restart中断，下次启动通知一次。取消后使用有效令牌提交的正文保存至用户目录subagent-relay/orphans，不能唤醒已取消的请求。
 
 export_member_gem和export_gem_bundle输出同源指令、知识文件及指纹。prepare_chapter_context聚合章节材料和修订号；commit_chapter通过原生Core事务一次提交正文和附属文档，事务内同时检查各修订号与内容哈希。人物和规则的自动匹配仅是辅助，请检查omitted并按需传入明确ID。

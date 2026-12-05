@@ -161,7 +161,7 @@ test(
       join(root, "isolated-control-" + randomBytes(8).toString("hex")),
       t
     );
-    assert.equal(tools.length, 33);
+    assert.equal(tools.length, 39);
     const names = new Set(tools.map((tool) => tool.name));
     for (const name of [
       "list_dw_presets",
@@ -169,6 +169,12 @@ test(
       "get_agent_team_member",
       "claim_subagent_relay_task",
       "submit_subagent_relay_task",
+      "renew_subagent_relay_lease",
+      "get_subagent_relay_submission",
+      "export_member_gem",
+      "export_gem_bundle",
+      "prepare_chapter_context",
+      "commit_chapter",
       "run_agent"
     ])
       assert.ok(names.has(name), name);

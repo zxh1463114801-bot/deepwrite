@@ -358,6 +358,14 @@ export async function runRelayElectronSmoke() {
       final: false
     });
     assert.equal(partial.accepted, true);
+    const active = await client.call("list_subagent_relay_tasks", {
+      status: "claimed"
+    });
+    assert.ok(
+      Date.parse(active.tasks[0].leaseExpiresAt) >
+        Date.parse(renewed.leaseExpiresAt),
+      "accepted partial submission refreshes the claim lease"
+    );
     const progress = await client.call("get_subagent_relay_submission", {
       taskId,
       claimToken: claim.task.claimToken
@@ -365,12 +373,21 @@ export async function runRelayElectronSmoke() {
     assert.deepEqual(progress.receivedParts, [0]);
     assert.equal(progress.receivedChars, firstPart.length);
     assert.equal(progress.nextPartIndex, 1);
-    const submitted = await client.call("submit_subagent_relay_task", {
+    const lastSubmission = {
       taskId,
       claimToken: claim.task.claimToken,
       content: lastPart,
       contentChars,
       partIndex: 1,
+      final: false
+    };
+    const savedLast = await client.call(
+      "submit_subagent_relay_task",
+      lastSubmission
+    );
+    assert.equal(savedLast.accepted, true);
+    const submitted = await client.call("submit_subagent_relay_task", {
+      ...lastSubmission,
       final: true
     });
     assert.equal(submitted.accepted, true, JSON.stringify(submitted));
@@ -414,7 +431,7 @@ export async function runRelayElectronSmoke() {
     });
     report.elapsedMs = Date.now() - started;
     report.checks.push(
-      "claim, lease renewal, persisted partial submission, progress lookup and completion over real MCP while synthetic run active and queue operation held; SSE woke promptly"
+      "claim, explicit and partial lease renewal, persisted parts, progress lookup and saved-last-part finalization over real MCP while synthetic run active and queue operation held; SSE woke promptly without duplicated text"
     );
     report.ok = true;
     return report;
