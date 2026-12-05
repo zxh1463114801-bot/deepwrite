@@ -270,15 +270,9 @@ export async function runElectronSmoke() {
     const status = await client.call("get_app_status");
     assert.equal(status.appVersion, "1.9.5");
     const tools = await client.request("tools/list", {});
-    assert.equal(tools.tools.length, 33);
-    for (const name of ["list_conversations", "read_conversation"]) {
-      assert.equal(
-        tools.tools.some((tool) => tool.name === name),
-        false
-      );
-    }
+    assert.equal(tools.tools.length, 39);
     report.checks.push(
-      "unmodified native MCP bridge to real Electron Main and Core; 33 tools"
+      "native MCP bridge to real Electron Main and Core; 39 tools"
     );
     const libraryList = await client.call("list_dw_presets", {
       source: "library"
@@ -322,6 +316,41 @@ export async function runElectronSmoke() {
     );
     report.checks.push(
       "compile revision accepted by real write_document and reread"
+    );
+    const chapter = await client.call("prepare_chapter_context", {
+      workId,
+      chapterNo: 1
+    });
+    const chapterWrite = await client.call("commit_chapter", {
+      workId,
+      chapterNo: 1,
+      documents: {
+        body: "<推演>不入正文</推演><交付>隔离章节正文。</交付>",
+        handoff: "隔离交接。",
+        characterState: "隔离人物状态。",
+        foreshadowing: "隔离伏笔。"
+      },
+      baseRevisions: chapter.baseRevisions
+    });
+    assert.equal(chapterWrite.applied, true);
+    const afterChapter = await client.call("prepare_chapter_context", {
+      workId,
+      chapterNo: 1
+    });
+    assert.equal(
+      afterChapter.documents.find(({ role }) => role === "body").content,
+      "隔离章节正文。"
+    );
+    const conflict = await client.call("commit_chapter", {
+      workId,
+      chapterNo: 1,
+      documents: { body: "旧修订不能写入。", handoff: "旧交接不能写入。" },
+      baseRevisions: chapter.baseRevisions
+    });
+    assert.equal(conflict.applied, false);
+    assert.equal(conflict.conflict, true);
+    report.checks.push(
+      "chapter preparation and atomic four-document commit through real Main/Core; body tags removed and stale batch rejected"
     );
     const created = await client.call("manage_agent_team", {
       action: "create",
@@ -406,6 +435,21 @@ export async function runElectronSmoke() {
     assert.equal(teamCompile.messages.length, 3);
     assert.deepEqual(teamCompile, autoCompile);
     assert.ok(teamCompile.webPrompt.includes("让事实保持一致。"));
+    const memberGem = await client.call("export_member_gem", {
+      teamId: created.id,
+      memberId: "writer-0"
+    });
+    assert.match(memberGem.staticHash, /^[0-9a-f]{64}$/u);
+    assert.ok(memberGem.instructions.includes("claim_subagent_relay_task"));
+    const controllerGem = await client.call("export_gem_bundle", {
+      teamId: created.id,
+      route: "controller"
+    });
+    assert.ok(controllerGem.instructions.includes("commit_chapter"));
+    assert.equal(memberGem.versionHash, controllerGem.versionHash);
+    report.checks.push(
+      "member and controller Gem exports use the same catalog version through real Main"
+    );
     report.rosterBytes = rosterBytes;
     report.fullTeamBytes = Buffer.byteLength(JSON.stringify(current));
     report.checks.push(

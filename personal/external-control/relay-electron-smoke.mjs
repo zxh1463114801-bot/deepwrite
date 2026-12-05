@@ -229,8 +229,8 @@ export async function runRelayElectronSmoke() {
     client = bridgeClient(environment);
     await client.start();
     const list = await client.request("tools/list", {});
-    assert.equal(list.tools.length, 33, "native bridge exposes 33 tools");
-    report.checks.push("real 1.9.5 Main and MCP bridge expose 33 native tools");
+    assert.equal(list.tools.length, 39, "native bridge exposes 39 tools");
+    report.checks.push("real 1.9.5 Main and MCP bridge expose 39 native tools");
     const info = await client.call("list_subagent_relay_tasks", {});
     assert.equal(info.relay.listening, true, JSON.stringify(info.relay));
     assert.ok(info.relay.port > 0);
@@ -341,10 +341,37 @@ export async function runRelayElectronSmoke() {
     assert.equal(claim.task.taskId, taskId);
     assert.equal(claim.task.status, "claimed");
     assert.ok(claim.task.webPrompt.includes("因果校验"));
+    const renewed = await client.call("renew_subagent_relay_lease", {
+      taskId,
+      claimToken: claim.task.claimToken
+    });
+    assert.equal(renewed.renewed, true);
+    const firstPart = "<推演>合成推演🧪</推演>\n<交付>";
+    const lastPart = "合成中止前交付。</交付>";
+    const contentChars = firstPart.length + lastPart.length;
+    const partial = await client.call("submit_subagent_relay_task", {
+      taskId,
+      claimToken: claim.task.claimToken,
+      content: firstPart,
+      contentChars,
+      partIndex: 0,
+      final: false
+    });
+    assert.equal(partial.accepted, true);
+    const progress = await client.call("get_subagent_relay_submission", {
+      taskId,
+      claimToken: claim.task.claimToken
+    });
+    assert.deepEqual(progress.receivedParts, [0]);
+    assert.equal(progress.receivedChars, firstPart.length);
+    assert.equal(progress.nextPartIndex, 1);
     const submitted = await client.call("submit_subagent_relay_task", {
       taskId,
       claimToken: claim.task.claimToken,
-      content: "<推演>合成推演🧪</推演>\n<交付>合成中止前交付。</交付>"
+      content: lastPart,
+      contentChars,
+      partIndex: 1,
+      final: true
     });
     assert.equal(submitted.accepted, true, JSON.stringify(submitted));
     const httpResponse = await responsePromise;
@@ -387,7 +414,7 @@ export async function runRelayElectronSmoke() {
     });
     report.elapsedMs = Date.now() - started;
     report.checks.push(
-      "pending loopback HTTP request claimed and completed over real MCP while synthetic run active and queue operation held; SSE woke promptly"
+      "claim, lease renewal, persisted partial submission, progress lookup and completion over real MCP while synthetic run active and queue operation held; SSE woke promptly"
     );
     report.ok = true;
     return report;

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { gemBundle, versionHash } from "./gem-context.mjs";
 
 const PAGE_CHARACTERS = 50_000;
 const LIBRARY_READ_CONCURRENCY = 8;
@@ -108,6 +109,14 @@ export function createPresetReadTools(dependencies) {
       source === "library" ? undefined : state.agentTeams()
     ]);
     return ExternalListDwPresetsResultSchema.parse({
+      versionHash: versionHash({
+        library,
+        teams:
+          snapshot?.teams.map((team) => ({
+            id: team.id,
+            settings: team.settings
+          })) ?? []
+      }),
       experimentalEnabled:
         state.generalSettings().experimentalDwPreset === true,
       presets: [
@@ -452,5 +461,72 @@ export function createPresetReadTools(dependencies) {
     });
   }
 
-  return { listDwPresets, compileDwPreset };
+  async function exportMemberGem(state, input) {
+    const subagentId = input.memberId ?? input.subagentId;
+    const snapshot = await state.agentTeams();
+    const result = teamReads.getAgentTeamMember(snapshot, {
+      ...input,
+      subagentId
+    });
+    const team = snapshot.teams.find(({ id }) => id === result.team.id);
+    const member = teamReads
+      .teamMembers(team)
+      .find(({ member }) => member.id === result.member.id).member;
+    let system = member.systemPrompt;
+    if (member.dwPreset) {
+      const compiled = await compileDwPreset(state, {
+        teamId: team.id,
+        subagentId: member.id,
+        mode: input.mode,
+        task: "静态指令导出",
+        world: Object.fromEntries(
+          DW_PRESET_WORLD_INPUTS.map((key) => [
+            key,
+            "静态导出占位，不属于知识内容"
+          ])
+        ),
+        dialogueMode: "system"
+      });
+      system = compiled.system;
+    }
+    const catalog = await listDwPresets(state);
+    return gemBundle({
+      system,
+      member,
+      team,
+      version: catalog.versionHash,
+      instructionLimit: input.instructionLimit
+    });
+  }
+  async function exportGemBundle(state, input) {
+    if ((input.route ?? "relay") === "relay")
+      return exportMemberGem(state, input);
+    const snapshot = await state.agentTeams();
+    const teams = teamReads.selectTeams(snapshot, input);
+    if (teams.length !== 1) throw invalid("导出主控Gem需要指定唯一teamId。");
+    const team = teams[0];
+    const members = teamReads
+      .teamMembers(team)
+      .filter(({ member }) => member.enabled);
+    const systems = [];
+    for (const { member } of members) {
+      const exported = await exportMemberGem(state, {
+        teamId: team.id,
+        memberId: member.id,
+        mode: input.mode,
+        instructionLimit: 1
+      });
+      systems.push(
+        `## ${member.name}\n职责：${member.description}\n${exported.knowledge.map((file) => file.content).join("\n")}`
+      );
+    }
+    return gemBundle({
+      route: "controller",
+      team,
+      system: systems.join("\n\n"),
+      version: (await listDwPresets(state)).versionHash,
+      instructionLimit: input.instructionLimit
+    });
+  }
+  return { listDwPresets, compileDwPreset, exportMemberGem, exportGemBundle };
 }

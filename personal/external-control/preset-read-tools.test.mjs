@@ -6,6 +6,7 @@ import test from "node:test";
 import { createReadSchemas } from "./read-contracts.mjs";
 import { createTeamReadTools } from "./team-read-tools.mjs";
 import { createPresetReadTools } from "./preset-read-tools.mjs";
+import { staticHash } from "./gem-context.mjs";
 import {
   contracts,
   compiler,
@@ -95,7 +96,7 @@ function preset(id = "library-preset") {
 function member(id = "starlight-writer", embedded = preset("embedded-preset")) {
   return {
     id,
-    name: "示例写手",
+    name: "星光执笔",
     enabled: true,
     agentMode: "pure-bare",
     modelMode: "inherit",
@@ -252,6 +253,56 @@ const task = {
   world: { rules: "不改变已有事实" }
 };
 
+test("Gem export shares native static hash, excludes world data, and tracks version changes", async () => {
+  const f = fixture();
+  const exported = await f.tools.exportMemberGem(f.state, {
+    teamId: "team-long",
+    memberId: "starlight-writer",
+    instructionLimit: 1
+  });
+  const compiled = await f.tools.compileDwPreset(f.state, {
+    teamId: "team-long",
+    subagentId: "starlight-writer",
+    task: "PRIVATE_TASK",
+    world: { rules: "PRIVATE_WORLD" }
+  });
+  assert.equal(
+    exported.staticHash,
+    staticHash(
+      compiled.system + "\n\n【当前子智能体：星光执笔 / starlight-writer】"
+    )
+  );
+  assert.equal(exported.knowledge.length, 1);
+  assert.ok(exported.knowledge[0].content.includes("BRISK_CONTENT"));
+  assert.equal(JSON.stringify(exported).includes("PRIVATE_WORLD"), false);
+  assert.equal(JSON.stringify(exported).includes("PRIVATE_TASK"), false);
+  assert.equal(
+    exported.versionHash,
+    (await f.tools.listDwPresets(f.state)).versionHash
+  );
+  f.snapshot.teams[0].settings.teams[0].subagents[0].dwPreset.preset.persona.prompt +=
+    "NEW_RULE";
+  const next = await f.tools.exportMemberGem(f.state, {
+    teamId: "team-long",
+    memberId: "starlight-writer"
+  });
+  assert.notEqual(next.versionHash, exported.versionHash);
+  assert.notEqual(next.staticHash, exported.staticHash);
+});
+
+test("controller export compiles enabled team members without model settings", async () => {
+  const f = fixture();
+  f.snapshot.teams[0].settings.teams[0].subagents[0].modelId = "PRIVATE_MODEL";
+  const exported = await f.tools.exportGemBundle(f.state, {
+    teamId: "team-long",
+    route: "controller",
+    instructionLimit: 1
+  });
+  assert.match(exported.instructions, /prepare_chapter_context/);
+  assert.match(exported.knowledge[0].content, /星光执笔/);
+  assert.equal(JSON.stringify(exported).includes("PRIVATE_MODEL"), false);
+});
+
 test("list reads workspace presets and team copies with experimental switch off", async () => {
   const f = fixture();
   const result = await f.tools.listDwPresets(f.state, {});
@@ -338,7 +389,7 @@ test("member lookup by id/name, library fallback, defaults and call override pri
     {},
     { presetId: "embedded-preset" },
     { subagentId: "starlight-writer" },
-    { subagentId: "示例写手" }
+    { subagentId: "星光执笔" }
   ]) {
     const result = await f.tools.compileDwPreset(f.state, {
       ...selector,
@@ -353,7 +404,7 @@ test("member lookup by id/name, library fallback, defaults and call override pri
     [{ group: "文风", variant: "沉稳" }]
   ]) {
     const result = await f.tools.compileDwPreset(f.state, {
-      subagentId: "示例写手",
+      subagentId: "星光执笔",
       task: "盘点",
       variants
     });
@@ -361,7 +412,7 @@ test("member lookup by id/name, library fallback, defaults and call override pri
     assert.equal(result.selection.groups[0].variantId, "calm");
   }
   const disabled = await f.tools.compileDwPreset(f.state, {
-    subagentId: "示例写手",
+    subagentId: "星光执笔",
     task: "盘点",
     variants: { style: null }
   });
@@ -388,7 +439,7 @@ test("auto selection rejects zero/multiple enabled members and ambiguous exact n
       error.message.includes("two")
   );
   await assert.rejects(
-    f.tools.compileDwPreset(f.state, { task: "盘点", subagentId: "示例写手" }),
+    f.tools.compileDwPreset(f.state, { task: "盘点", subagentId: "星光执笔" }),
     { code: "external.invalid_input" }
   );
   for (const item of f.snapshot.teams[0].settings.teams[0].subagents)
@@ -604,7 +655,7 @@ test("new native routes dispatch concurrently while the mutation queue is occupi
     routes.callExternalControlTool(
       f.state,
       "get_agent_team_member",
-      { subagentId: "示例写手" },
+      { subagentId: "星光执笔" },
       {}
     ),
     routes.callExternalControlTool(

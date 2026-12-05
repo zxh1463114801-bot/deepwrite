@@ -11,8 +11,15 @@ import { fileURLToPath } from "node:url";
 import {
   patchRelayContracts,
   patchRelayMain,
+  patchRelayRuntime,
   relaySkillAddition
 } from "./apply-relay.mjs";
+import {
+  patchOptimizationContracts,
+  patchOptimizationMain,
+  patchAtomicSchema,
+  patchAtomicCore
+} from "./apply-optimizations.mjs";
 
 const sourceDirectory = dirname(fileURLToPath(import.meta.url));
 const marker = "// DW external preset read tools v1";
@@ -41,7 +48,15 @@ const presetSkillAddition = `
 - These tools are read-only and run concurrently with active conversations and independent document writes.
 `;
 
-export const skillAddition = presetSkillAddition + relaySkillAddition;
+const optimizationSkillAddition = `
+## Chapter preparation and atomic writes
+
+- prepare_chapter_context(workId, chapterNo, opts?) accepts a one-based narrative chapter position or an exact chapter-card id. It returns document content and baseRevisions, prior handoff/state/tail, matching character profiles/relationships, and matching or explicit ruleFileIds. Inspect omitted/truncated; inferred references may be incomplete. Supply characterIds/ruleFileIds when needed.
+- commit_chapter(workId, chapterNo, documents, baseRevisions) writes body and optional handoff, characterState, foreshadowing together through the native Core transaction. Include a revision for every supplied document. A conflict returns applied:false and current revisions; reread and reconcile instead of retrying stale text. It does not create a continuity-ledger review or approve its contents.
+- get_agent_team_member accepts sections with exact Markdown heading titles; missing or ambiguous titles are rejected. Exported Gem instructions come from current team presets, not a separately maintained prompt.
+`;
+export const skillAddition =
+  presetSkillAddition + relaySkillAddition + optimizationSkillAddition;
 
 function replaceOnce(source, before, after, label) {
   if (
@@ -154,21 +169,36 @@ function patchSkill(source, expression) {
     throw new Error("Missing bundled external-control skill");
   return source.replace(expression, (_, prefix, literal) => {
     let content = JSON.parse(literal);
-    for (const addition of [presetSkillAddition, relaySkillAddition]) {
-      if (!content.includes(addition.trim().split("\n")[0]))
-        content += addition;
+    for (const addition of [
+      presetSkillAddition,
+      relaySkillAddition,
+      optimizationSkillAddition
+    ]) {
+      const heading = addition.trim().split("\n")[0];
+      const start = content.indexOf(heading);
+      if (start < 0) content += addition;
+      else {
+        const end = content.indexOf("\n## ", start + heading.length);
+        content =
+          content.slice(0, start) +
+          addition.trim() +
+          "\n" +
+          (end < 0 ? "" : content.slice(end));
+      }
     }
     return `${prefix}${JSON.stringify(content)};`;
   });
 }
 
 export function patchContracts(source) {
-  return patchRelayContracts(patchReadContracts(source));
+  return patchOptimizationContracts(
+    patchRelayContracts(patchReadContracts(source))
+  );
 }
 
 export function patchMain(source) {
   return patchSkill(
-    patchRelayMain(patchReadMain(source)),
+    patchOptimizationMain(patchRelayMain(patchReadMain(source))),
     /(var SKILL_default = )("(?:[^"\\]|\\.)*");/u
   );
 }
@@ -185,6 +215,24 @@ export function applyReadTools(tree, backupDirectory) {
     [
       "out/main/index.js",
       patchMain(readFileSync(join(tree, "out/main/index.js"), "utf8"))
+    ],
+    [
+      "out/main/chunks/src-LuL8I9Sf.js",
+      patchRelayRuntime(
+        readFileSync(join(tree, "out/main/chunks/src-LuL8I9Sf.js"), "utf8")
+      )
+    ],
+    [
+      "out/main/chunks/src-CMVoedQd.js",
+      patchAtomicSchema(
+        readFileSync(join(tree, "out/main/chunks/src-CMVoedQd.js"), "utf8")
+      )
+    ],
+    [
+      "out/main/utilities/core-entry.js",
+      patchAtomicCore(
+        readFileSync(join(tree, "out/main/utilities/core-entry.js"), "utf8")
+      )
     ]
   ]);
   for (const name of [
@@ -192,7 +240,11 @@ export function applyReadTools(tree, backupDirectory) {
     "team-read-tools.mjs",
     "preset-read-tools.mjs",
     "relay-contracts.mjs",
-    "subagent-relay.mjs"
+    "subagent-relay.mjs",
+    "relay-storage.mjs",
+    "gem-context.mjs",
+    "chapter-tools.mjs",
+    "optimization-contracts.mjs"
   ]) {
     updates.set(
       `${runtimeDirectory}/${name}`,

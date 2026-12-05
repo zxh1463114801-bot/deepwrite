@@ -2,14 +2,14 @@
 
 验证日期：2026-11-23（测试实例）。验证 CLI 的 `app call` / `agent` / `data` 本身就走这条通道。
 
-本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件已从当前发行材料中移除；本次本体优化同时更新 app.asar。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 Antigravity 选项验证于 2026-11-24（测试实例）。
 
 ## 1. 功能说明
 
 允许本机的外部智能体操作 DeepWrite。支持 Claude Code、Codex、DeepSeek Harness、ZCode、Kimi Code、Antigravity 等。
 
-外部智能体通过 MCP 桥接进程连到 App 的控制端点，个人运行包提供 33 个原生白名单工具（下文参考源码 CLI 清单仍为 25 项）：
+外部智能体通过 MCP 桥接进程连到 App 的控制端点，个人运行包提供 39 个原生白名单工具（下文参考源码 CLI 清单仍为 25 项）：
 
 - 读写作品和资料库
 - 管理作品、文档、条目、团队
@@ -124,13 +124,13 @@ pnpm -s ctl app call write_document --args '{"workId":"<id>","documentId":"<文�
 
 ## 1.9.5 个人运行包的子智能体本地桥
 
-当前修订 `1.9.5-personal.dw-mcp.20261204.1` 增加 list_subagent_relay_tasks、claim_subagent_relay_task、submit_subagent_relay_task，原生桥直连 33 项。MCP.cmd 直接启动原生桥，三个 Relay 工具都走原生桥。公开 1.9.2 的 TypeScript 工具目录不包含此运行包覆盖。
+修订 `.20261204.1` 包含 list_subagent_relay_tasks、claim_subagent_relay_task、submit_subagent_relay_task；修订 `.20261205.1` 的原生桥共 39 项。MCP.cmd 直接启动原生桥，所有 Relay 工具都走原生桥。当前安装包已移除 dual-chat 和 writing-timer。公开 1.9.2 的 TypeScript 工具目录不包含此运行包覆盖。
 
 DeepWrite.exe 本体的服务默认关闭，仅设置 DEEPWRITE_SUBAGENT_RELAY=1 时在 127.0.0.1 启动。Start-DeepWrite.cmd 在该变量未定义时默认设为 1；外部预设 DEEPWRITE_SUBAGENT_RELAY=0 可覆盖并关闭服务。给子智能体单独配置 `http://127.0.0.1:18960/v1`、模型 gemini-web-relay、密钥 dw-local-relay（可用环境变量替换）。主智能体使用常规模型，原生编译器完成 DW 预设与世界包拼装；MCP 客户端领取完整 webPrompt 并回传结果。配置步骤、分段限制、重领及回退说明见 PERSONAL.md。
 
-实现位于 personal/external-control/：subagent-relay.mjs 管理 HTTP/SSE 与内存队列，relay-contracts.mjs 定义严格 Zod 输入，apply-relay.mjs 对真实 1.9.5 registry/Main 应用补丁，apply.mjs 统一复制模块并向 Main/Renderer Skill 追加指南。claim/submit 仍走已有客户端批准和写类审计，但加入 concurrent 白名单，直接操作 broker，避免主智能体等待子智能体时被 queueExternalOperation 阻塞。新增专用任务通知复用系统 presenter，遵循通知开关。
+实现位于 personal/external-control/：subagent-relay.mjs 管理 HTTP/SSE、队列和恢复记录，relay-contracts.mjs 定义严格 Zod 输入，apply-relay.mjs 对真实 1.9.5 registry/Main 应用补丁，apply.mjs 统一复制模块并向 Main/Renderer Skill 追加指南。claim/submit 仍走已有客户端批准和写类审计，但加入 concurrent 白名单，直接操作 broker，避免主智能体等待子智能体时被 queueExternalOperation 阻塞。新增专用任务通知复用系统 presenter，遵循通知开关。
 
-1.9.5 编译树核对：父运行有子任务时暂停空闲计时；子任务默认超时 60 分钟，可配置覆盖；连接探针默认 15 秒 abort 加 1 秒宽限；中文成员后缀实际为 `【当前子智能体：名称 / id】`，同时兼容 ASCII 中英文形式。原生 OpenAI completions 固定 stream:true，SSE data.error 会变成模型错误。stream:false 仅为兼容接口，挂起期间无心跳，客户端可能自行超时。任务不持久化，重启后须重新派发。
+1.9.5 编译树核对：父运行有子任务时暂停空闲计时；子任务默认超时 60 分钟，可按成员配置覆盖；连接探针默认 15 秒 abort 加 1 秒宽限；中文成员后缀实际为 `【当前子智能体：名称 / id】`，同时兼容 ASCII 中英文形式。原生 OpenAI completions 固定 stream:true，SSE data.error 会变成模型错误。stream:false 仅为兼容接口，挂起期间无心跳，客户端可能自行超时。任务元数据和提交分片持久化，重启后未完成任务标记 interrupted，原调用仍须重新派发。
 
 隔离验收命令（先提取并应用覆盖，严禁连接正式安装）：
 
@@ -143,3 +143,12 @@ node tools/personal-package.mjs --verify C:/build/DeepWrite-Personal
 ```
 
 Relay Electron 冒烟验证真实 Main/MCP 授权、拒绝未批准客户端、主动持有外部操作队列并保留合成活动 run，确认 claim/submit 能完成 SSE 回传。合成模型验收不等于真实 Gemini 网页或所有模型供应商测试；完整覆盖记录在每次交付的 VERIFICATION.md。
+
+
+## 2026-12-05 个人版章节与中转优化
+
+本节对应真实 1.9.5 编译补丁 [apply-optimizations.mjs](../../personal/external-control/apply-optimizations.mjs)、[apply-relay.mjs](../../personal/external-control/apply-relay.mjs)，参考源码版本保持不变。新增 renew_subagent_relay_lease、get_subagent_relay_submission、export_member_gem、export_gem_bundle、prepare_chapter_context、commit_chapter，原生工具总数 39。
+
+[relay-storage.mjs](../../personal/external-control/relay-storage.mjs) 保存元数据日志和分片，[subagent-relay.mjs](../../personal/external-control/subagent-relay.mjs) 管理租约、续传、静态指纹和严格匹配的增量历史。[gem-context.mjs](../../personal/external-control/gem-context.mjs) 和 [preset-read-tools.mjs](../../personal/external-control/preset-read-tools.mjs) 按团队原生预设导出 Gem。[chapter-tools.mjs](../../personal/external-control/chapter-tools.mjs) 聚合材料，并通过 Core 的 long.applyOperations 原子写入；expectedUpdatedAt 补丁在 Core 项目锁内检查每个文档的修订。完整用法与边界见[中转优化说明](../../docs/relay-optimizations.md)。
+
+验证：指定 `DEEPWRITE_NATIVE_APPLICATION_TREE` 为应用了补丁的隔离应用树，再运行 node --test personal/external-control/*.test.mjs 和 [Relay Electron 冒烟脚本](../../personal/external-control/relay-electron-smoke.mjs)；正式数据不参与测试。

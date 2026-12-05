@@ -35,7 +35,7 @@ async function waitFor(predicate) {
 const messages = (task = "write") => [
   {
     role: "system",
-    content: "[当前子智能体：示例写手 / agent-7]\n请输出 <推演> 和 <交付>"
+    content: "[当前子智能体：星光执笔 / agent-7]\n请输出 <推演> 和 <交付>"
   },
   { role: "user", content: task }
 ];
@@ -110,7 +110,7 @@ test("stream request queues, FIFO claim returns prompt, and preserves unicode an
   const claimed = ctx.broker.claim();
   assert.equal(claimed.found, true);
   assert.match(claimed.task.webPrompt, /写长篇 🌟/);
-  const content = `<推演>甲${"示例😀".repeat(800)}</推演>\n<交付>最终正文。</交付>`;
+  const content = `<推演>甲${"星光😀".repeat(800)}</推演>\n<交付>最终正文。</交付>`;
   assert.equal(
     ctx.broker.submit({
       taskId: claimed.task.taskId,
@@ -333,7 +333,7 @@ test("errors, limits, notices, retention, and restart clean resources", async (t
   });
   assert.equal(oversized.statusCode, 413);
   oversized.resume();
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 205; i++) {
     const fake = broker.createTask(
       { messages: [{ role: "user", content: "secret-body" }] },
       {}
@@ -341,7 +341,7 @@ test("errors, limits, notices, retention, and restart clean resources", async (t
     broker.tasks.set(fake.taskId, fake);
     broker.terminal(fake, "completed");
   }
-  assert.equal(broker.counts().completed, 50);
+  assert.equal(broker.counts().completed, 200);
   assert.ok(
     [...broker.tasks.values()].every(
       (x) => !x.messages && !x.webPrompt && !x.res
@@ -407,14 +407,14 @@ test("retention uses terminal order instead of request creation order", () => {
   const first = broker.createTask({ messages: [] }, {});
   broker.tasks.set(first.taskId, first);
   const completed = [];
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 200; i++) {
     const task = broker.createTask({ messages: [] }, {});
     broker.tasks.set(task.taskId, task);
     broker.terminal(task, "completed");
     completed.push(task.taskId);
   }
   broker.terminal(first, "cancelled");
-  assert.equal(broker.tasks.size, 50);
+  assert.equal(broker.tasks.size, 200);
   assert.equal(broker.tasks.has(completed[0]), false);
   assert.equal(broker.tasks.has(first.taskId), true);
   const completedAt = first.completedAt;
@@ -579,7 +579,7 @@ test("nonstream tool output validates available tools and completion is idempote
   assert.equal(
     ctx.broker.submit({
       taskId,
-      toolCalls: [{ id: "call-1", name: "lookup", arguments: { q: "示例" } }]
+      toolCalls: [{ id: "call-1", name: "lookup", arguments: { q: "星光" } }]
     }).accepted,
     true
   );
@@ -590,7 +590,7 @@ test("nonstream tool output validates available tools and completion is idempote
     {
       id: "call-1",
       type: "function",
-      function: { name: "lookup", arguments: '{"q":"示例"}' }
+      function: { name: "lookup", arguments: '{"q":"星光"}' }
     }
   ]);
   assert.equal(

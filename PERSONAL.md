@@ -1,8 +1,8 @@
 # DeepWrite 1.9.5 个人定制版
 
-版本：**1.9.5-personal.dw-mcp.20261204.1**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
+版本：**1.9.5-personal.dw-mcp.20261205.1**，Windows x64，基于官方测试安装包 `DeepWrite-1.9.5-win-x64-test.exe`。
 
-本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件位于外部插件目录，app.asar 与上一版字节相同。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
+本版移除 dual-chat 与 writing-timer。升级前备份程序及插件，将旧版这两个插件的程序目录移出安装目录，不要直接覆盖合并旧插件目录；保留用户历史、计时 data、模型、授权及书稿。常规 MCP.cmd 路径可不变；直接指向旧插件 mcp.cjs 的客户端须改用 MCP.cmd 或原生桥。不再需要 DEEPWRITE_DUAL_NATIVE_BRIDGE，不再提供 list_conversations、read_conversation 代理工具和双侧路由。两个插件已从当前发行材料中移除；本次本体优化同时更新 app.asar。history-list-recovery 保留，focus-mode 与 history-retention 按需启用。
 网页自动接力发行包及首次配置见 [网页使用指南](https://github.com/zxh1463114801-bot/deepwrite/blob/personal-custom/docs/web-relay.md)；伴随程序源码见 [gemini-auto-relay](https://github.com/zxh1463114801-bot/deepwrite/tree/personal-custom/companions/gemini-auto-relay)。发布包只带程序和通用源码，使用者自行导入自己的预设、团队及配置。
 
 ## 启动
@@ -15,7 +15,7 @@
 
 | 定制 | 1.9.5 行为 |
 | --- | --- |
-| 外部 MCP | 原生桥直连 33 个工具，包含 DW/团队读取、子智能体接单回传及长篇结构 |
+| 外部 MCP | 原生桥直连 39 个工具，包含 DW/团队读取、子智能体接单回传及长篇结构 |
 | 子智能体本地桥 | Start-DeepWrite.cmd 默认启用，可预设环境变量为 0 关闭；启用后挂起本机 OpenAI 请求，经既有 MCP 接单、分段回传并唤醒子智能体 |
 | 文档并发 | 内置和多个外部智能体可处理不同文档；同文件旧修订、未保存草稿仍受保护 |
 | 长篇结构 | 查询与批量修改分卷、剧情、章卡、事件、伏笔、人物和世界观，保留影响确认与回滚保护 |
@@ -42,7 +42,7 @@ personal/customizations.json.gz 是压缩 UTF-8 JSON，含定制覆盖文件、�
 
     node tools/personal-package.mjs --base-asar C:/original/resources/app.asar --out C:/build/rebuilt --asar-module C:/dependencies/@electron/asar/lib/asar.js
 
-本次使用 @electron/asar 4.3.4。不同 ASAR 工具版本可能生成不同容器字节，文件白名单和内容哈希仍须一致。组装与验证完整目录：
+本次优化使用本机已有 @electron/asar 3.4.1 重建。不同 ASAR 工具版本可能生成不同容器字节，文件白名单和内容哈希仍须一致。组装与验证完整目录：
 
     node tools/personal-package.mjs --runtime C:/original/DeepWrite --app-asar C:/build/rebuilt/app.asar --out C:/build/DeepWrite-Personal
     node tools/personal-package.mjs --verify C:/build/DeepWrite-Personal
@@ -85,10 +85,18 @@ claim/submit 保留写类授权和审计，同时显式绕过外部写队列，�
 
 真实 1.9.5 的原生 OpenAI completions 路径使用 stream:true；桥每 5 秒发 SSE 注释保活，HTTP 断开即取消。兼容的 stream:false 无法发送心跳，可能受客户端 headersTimeout 影响，relay.nonStreamingWarning 会提示该限制。1.9.5 的连接测试默认 15 秒发出 abort，另有默认 1 秒宽限；子智能体默认超时 60 分钟，可由运行时配置覆盖，桥等待上限也可用 DEEPWRITE_SUBAGENT_RELAY_TIMEOUT_MS 调整。
 
-待接单时复用系统任务通知，遵循设置中的任务通知开关；即使窗口正在使用也可提示。超过 DEEPWRITE_SUBAGENT_RELAY_PENDING_WARN_MS（默认 10 分钟）未领取时再次提醒。系统可能限制通知显示；MCP 列表可随时查询状态。任务仅保存在进程内存，重启后丢失；完成和取消记录仅保留最近 50 条摘要，需要重新让主智能体派发未完成任务。
+待接单时复用系统任务通知，遵循设置中的任务通知开关；即使窗口正在使用也可提示。超过 DEEPWRITE_SUBAGENT_RELAY_PENDING_WARN_MS（默认 10 分钟）未领取时再次提醒。系统可能限制通知显示；MCP 列表可随时查询状态。任务元数据和已接收分片持久化；重启记录为 interrupted，需主智能体重新派发未完成任务。最近200条结束记录最多保留24小时。
 
 此应用已完成真实 Gemini 网页接力验收；公开伴随程序另外支持首次设置安装路径和专用对话地址。使用者的模型、浏览器登录及 MCP 批准仍需自行配置，未验证所有远端模型。回退前正常关闭运行包，恢复自己备份的 app.asar、personal 材料与插件代码，无需覆盖作品或用户配置。具体边界见网页使用指南。
 
 
 
 本次公开优化包括少一个 MCP 代理进程层、删除失效 iframe 访问，以及 dispose 后的 UI guard；没有据此承诺整体性能提升。
+
+## 2026-12-05 可靠性与效率优化
+
+本次只改DW本体、外控MCP和通用Gem指令，不改自动接单伴随程序、浏览器扩展或网页自动化。详细操作、边界及回滚见 [中转优化说明](docs/relay-optimizations.md)，测试范围与未通过的全仓基线见 [验证说明](docs/relay-optimizations-verification.md)。新增6个MCP工具，原生共39个。旧客户端不传新参数仍获得完整提示。
+
+领单默认租约15分钟，renew_subagent_relay_lease续期。get_subagent_relay_submission读取已持久化分片；重复同一分片幂等，不同内容报冲突。建议每段15000个UTF-16码元；contentChars表示整篇总长度。取消后使用有效令牌提交的正文保存至用户目录subagent-relay/orphans，不能唤醒已取消的请求。
+
+export_member_gem和export_gem_bundle输出同源指令、知识文件及指纹。prepare_chapter_context聚合章节材料和修订号；commit_chapter通过原生Core事务一次提交正文和附属文档，事务内同时检查各修订号与内容哈希。人物和规则的自动匹配仅是辅助，请检查omitted并按需传入明确ID。

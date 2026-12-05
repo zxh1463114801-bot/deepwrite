@@ -218,10 +218,39 @@ export function createTeamReadTools({
       parentAgentId,
       member: {
         ...memberSummary(member),
-        systemPrompt: member.systemPrompt,
+        systemPrompt: input.sections?.length
+          ? selectSections(member.systemPrompt, input.sections)
+          : member.systemPrompt,
         ...(dwPreset ? { dwPreset } : {})
       }
     };
+  }
+
+  function selectSections(prompt, sections) {
+    const headings = [...prompt.matchAll(/^(#{1,6})\s+(.+?)\s*#*\s*$/gmu)];
+    const selected = [];
+    for (const title of [...new Set(sections)]) {
+      const matches = headings.filter((match) => match[2] === title);
+      if (matches.length !== 1)
+        throw new ExternalControlError(
+          "external.invalid_input",
+          `标题「${title}」${matches.length ? "不唯一" : "不存在"}。可选：${headings.map((m) => m[2]).join("、")}`
+        );
+      const start = matches[0];
+      const end =
+        headings.find(
+          (match) =>
+            match.index > start.index && match[1].length <= start[1].length
+        )?.index ?? prompt.length;
+      selected.push({
+        start: start.index,
+        text: prompt.slice(start.index, end).trimEnd()
+      });
+    }
+    return selected
+      .sort((a, b) => a.start - b.start)
+      .map(({ text }) => text)
+      .join("\n\n");
   }
 
   return {

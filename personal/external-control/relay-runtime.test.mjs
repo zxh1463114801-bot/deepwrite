@@ -80,7 +80,7 @@ test(
     assert.equal(broker.counts().pending, 0);
     const result = run({
       systemPrompt:
-        "【当前子智能体：示例写手 / synthetic-writer】\n完整输出 <推演> 与 <交付>。",
+        "【当前子智能体：星光执笔 / synthetic-writer】\n完整输出 <推演> 与 <交付>。",
       messages: [
         {
           role: "user",

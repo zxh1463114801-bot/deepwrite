@@ -1,17 +1,76 @@
 const marker = "// DW subagent relay contracts v1";
 const chunkName = "external-control-CwGofQ1g.js";
+const reliabilityMarker = "// DW subagent relay reliability v2";
+
+function upgradeContracts(source) {
+  if (source.includes(reliabilityMarker)) return source;
+  source = once(
+    source,
+    "var { ExternalListSubagentRelayTasksInputSchema,",
+    "var { ExternalRelayLeaseInputSchema, ExternalListSubagentRelayTasksInputSchema,",
+    "relay lease schema"
+  );
+  source = once(
+    source,
+    "var EXTERNAL_CONTROL_TOOLS = [",
+    `var EXTERNAL_CONTROL_TOOLS = [
+{ name: "renew_subagent_relay_lease", title: "Renew a relay lease", description: "Extends the current claim lease; requires its valid token.", inputSchema: ExternalRelayLeaseInputSchema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
+{ name: "get_subagent_relay_submission", title: "Read received relay parts", description: "Returns received part indexes and character counts for resumable submissions; requires a valid claim token.", inputSchema: ExternalRelayLeaseInputSchema, annotations: READ_ONLY },`,
+    "reliability registry"
+  );
+  return `${reliabilityMarker}\n${source}\nexport { ExternalRelayLeaseInputSchema };\n`;
+}
+
+function upgradeMain(source) {
+  if (source.includes(reliabilityMarker)) return source;
+  source = once(
+    source,
+    "new SubagentRelayBroker({ ExternalControlError, env: process.env,",
+    'new SubagentRelayBroker({ ExternalControlError, storageDirectory: join(app.getPath("userData"), "subagent-relay"), env: process.env,',
+    "relay storage directory"
+  );
+  source = once(
+    source,
+    'case "submit_subagent_relay_task": return subagentRelayBroker.submit(input());',
+    `case "submit_subagent_relay_task": return subagentRelayBroker.submit(input());
+case "renew_subagent_relay_lease": return subagentRelayBroker.renewLease(input());
+case "get_subagent_relay_submission": return subagentRelayBroker.submissionStatus(input());`,
+    "reliability dispatch"
+  );
+  source = once(
+    source,
+    '"claim_subagent_relay_task", "submit_subagent_relay_task"',
+    '"claim_subagent_relay_task", "submit_subagent_relay_task", "renew_subagent_relay_lease"',
+    "lease concurrent dispatch"
+  );
+  return `${reliabilityMarker}\n${source}`;
+}
+
+export function patchRelayRuntime(source) {
+  const runtimeMarker = "// DW relay member identity v1";
+  if (source.includes(runtimeMarker)) return source;
+  source = once(
+    source,
+    "systemPrompt: compiled.system,",
+    "systemPrompt: `${compiled.system}\\n\\n【当前子智能体：${base.name} / ${base.subagentId}】`,",
+    "DW preset member identity"
+  );
+  return `${runtimeMarker}\n${source}`;
+}
 
 export const relaySkillAddition = `
 ## Subagent External Relay (local loopback)
 
-- The relay is disabled by default. Enable it with DEEPWRITE_SUBAGENT_RELAY=1; configure DEEPWRITE_SUBAGENT_RELAY_PORT (default 18960) and DEEPWRITE_SUBAGENT_RELAY_KEY (default dw-local-relay). It binds only 127.0.0.1. The waiting task queue is memory-only; restarting DeepWrite discards pending work, so ask the main agent to spawn it again.
-- In the connected MCP client, call list_subagent_relay_tasks, then claim_subagent_relay_task without taskId to claim the oldest pending task. Keep the returned taskId and claimToken for this session. If a response was lost, reclaim with that token; if the token was lost, explicitly specify taskId and reclaimClaimed:true. Submit the completed result with submit_subagent_relay_task using the taskId and claimToken.
-- Use task.webPrompt as the complete prompt. For requiredFormat dw_preset_tags, preserve both <推演>...</推演> and <交付>...</交付> in content exactly; never strip these tags or submit only a summary. Long responses may use ordered partIndex segments, followed by final:true and contentChars equal to the combined character count.
-- Each content submission is limited to 60,000 characters. Use at most 20 parts (partIndex 0..19), totaling at most 400,000 characters. Missing tags, out-of-order parts or incorrect contentChars leave the request waiting for correction.
-- The OpenAI-compatible relay is at http://127.0.0.1:18960/v1 with model gemini-web-relay. GET /v1/models returns its model. Model connection probes reply OK directly. Streamed requests send keep-alive comments while waiting; stream:false cannot send heartbeats and may be interrupted by a client timeout. A disconnected request is cancelled. Tasks are not persisted across restart.
-- list_subagent_relay_tasks is read-only. Claim and submit are write operations requiring the existing external-control client authorization; their concurrent dispatch bypasses the operation queue so an active parent waiting on a subagent can receive its result.
+- Enable with DEEPWRITE_SUBAGENT_RELAY=1; listen only on 127.0.0.1. Port defaults to 18960; DEEPWRITE_SUBAGENT_RELAY_KEY sets the bearer key. Use stream:true for heartbeats.
+- list_subagent_relay_tasks shows counts, member statistics and interrupted work. A restart records interrupted metadata; it cannot resurrect the original HTTP request. Ask the parent to reissue only unfinished work.
+- claim_subagent_relay_task leases a pending task for 15 minutes. Retain taskId/claimToken; renew_subagent_relay_lease extends it. Expiry returns it to pending and invalidates the old token. Explicit taskId/reclaimClaimed:true rotates the token.
+- Generate from task.webPrompt. Preserve <推演>...</推演> and <交付>...</交付> when requested. Recommend segments at most 15000 UTF-16 code units, hard limit 60000 each, at most 20 segments and 400000 total. partIndex starts at zero; final:false stores a part. contentChars, when supplied, always means the complete combined UTF-16 length.
+- get_subagent_relay_submission returns receivedParts, nextPartIndex and receivedChars. Identical repeated parts are safe; conflicting repeated parts are rejected. Failed final validation can be corrected without resending accepted parts.
+- Cancelled/interrupted tasks do not resume; valid late tokens can save raw content locally as an orphan, returning accepted:false and savedAs. The journal excludes prompt text, body text and plain tokens. Terminal records and their files expire after 24 hours or 200 retained records.
+- export_member_gem / export_gem_bundle return instructions, optional knowledge files, staticHash and versionHash. Pass the exact staticHash when claiming only after installing those instructions. Hash mismatch returns the full prompt. Each independent task batch uses a new Gem conversation.
+- Only if continuing the exact same conversation, pass the returned continuesTaskId when claiming a matched follow-up; otherwise the complete history is returned. Do not assume a similar task belongs to the same conversation.
+- Claim, renewal and submission use existing write authorization/audit and bypass the write queue. No browser automation or website access is performed.
 `;
-
 function once(source, before, after, label) {
   if (
     !source.includes(before) ||
@@ -47,7 +106,7 @@ const registryEntries = [
 ];
 
 export function patchRelayContracts(source) {
-  if (source.includes(marker)) return source;
+  if (source.includes(marker)) return upgradeContracts(source);
   const insertion = source.indexOf('\n\t{\n\t\tname: "list_agent_teams",');
   if (insertion < 0)
     throw new Error("Missing native tool registry insertion point");
@@ -65,11 +124,13 @@ export function patchRelayContracts(source) {
     "var { ExternalListSubagentRelayTasksInputSchema, ExternalListSubagentRelayTasksResultSchema, ExternalClaimSubagentRelayTaskInputSchema, ExternalSubmitSubagentRelayTaskInputSchema } = createRelaySchemas({ object, string, number, boolean, array, record, union, unknown, literal, enum: _enum });\nvar EXTERNAL_CONTROL_TOOLS = [",
     "initialized contract registry"
   );
-  return `${marker}\nimport { createRelaySchemas } from "../extras/external-control/relay-contracts.mjs";\n${source}\nexport { ExternalListSubagentRelayTasksInputSchema, ExternalListSubagentRelayTasksResultSchema, ExternalClaimSubagentRelayTaskInputSchema, ExternalSubmitSubagentRelayTaskInputSchema };\n`;
+  return upgradeContracts(
+    `${marker}\nimport { createRelaySchemas } from "../extras/external-control/relay-contracts.mjs";\n${source}\nexport { ExternalListSubagentRelayTasksInputSchema, ExternalListSubagentRelayTasksResultSchema, ExternalClaimSubagentRelayTaskInputSchema, ExternalSubmitSubagentRelayTaskInputSchema };\n`
+  );
 }
 
 export function patchRelayMain(source) {
-  if (source.includes(marker)) return source;
+  if (source.includes(marker)) return upgradeMain(source);
   const imports = `${marker}
 import { SubagentRelayBroker } from "./extras/external-control/subagent-relay.mjs";
 import { ExternalListSubagentRelayTasksResultSchema } from "./chunks/${chunkName}";
@@ -124,5 +185,5 @@ case "list_agent_teams": return listAgentTeams(await state.agentTeams(), input()
 \t\tnotifyEnabled() {`,
     "task notifier method"
   );
-  return imports + source;
+  return upgradeMain(imports + source);
 }

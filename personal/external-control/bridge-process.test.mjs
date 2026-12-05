@@ -133,7 +133,42 @@ const cases = [
       team: { id: "fixture-team", name: "合成轻量目录🧭", subagents: [] }
     }
   },
-  ...relayCases
+  ...relayCases,
+  {
+    name: "renew_subagent_relay_lease",
+    args: { taskId: "fixture-relay", claimToken: "fixture-token" },
+    result: { taskId: "fixture-relay", renewed: true }
+  },
+  {
+    name: "get_subagent_relay_submission",
+    args: { taskId: "fixture-relay", claimToken: "fixture-token" },
+    result: { receivedParts: [0], receivedChars: 120, nextPartIndex: 1 }
+  },
+  {
+    name: "export_member_gem",
+    args: { teamId: "fixture-team", memberId: "writer" },
+    result: { instructions: "合成Gem", knowledge: [] }
+  },
+  {
+    name: "export_gem_bundle",
+    args: { teamId: "fixture-team", route: "controller" },
+    result: { instructions: "合成主控", knowledge: [] }
+  },
+  {
+    name: "prepare_chapter_context",
+    args: { workId: "fixture-work", chapterNo: 1 },
+    result: { documents: [], baseRevisions: {} }
+  },
+  {
+    name: "commit_chapter",
+    args: {
+      workId: "fixture-work",
+      chapterNo: 1,
+      documents: { body: "合成正文" },
+      baseRevisions: { body: "revision" }
+    },
+    result: { applied: true }
+  }
 ];
 
 function startMcp(entry, env, cwd) {
@@ -264,7 +299,8 @@ async function fixture(t) {
   });
   const env = {
     ...process.env,
-    DEEPWRITE_CONTROL_DIR: controlDirectory
+    DEEPWRITE_CONTROL_DIR: controlDirectory,
+    DEEPWRITE_EXTERNAL_CONTROL_USER_DATA: join(root, "unused-app-data")
   };
   delete env.ELECTRON_RUN_AS_NODE;
   return {
@@ -279,7 +315,7 @@ async function fixture(t) {
   };
 }
 
-async function exercise(client, state) {
+async function exercise(client, toolCount, state) {
   const initialized = await client.request("initialize", {
     protocolVersion: "2025-03-26",
     capabilities: {},
@@ -289,14 +325,8 @@ async function exercise(client, state) {
   assert.equal(initialized.serverInfo.version, "1.9.5");
   client.notify("notifications/initialized");
   const { tools } = await client.request("tools/list", {});
-  assert.equal(tools.length, 33);
-  assert.equal(new Set(tools.map(({ name }) => name)).size, 33);
-  for (const name of ["list_conversations", "read_conversation"]) {
-    assert.equal(
-      tools.some((tool) => tool.name === name),
-      false
-    );
-  }
+  assert.equal(tools.length, toolCount);
+  assert.equal(new Set(tools.map(({ name }) => name)).size, toolCount);
   for (const { name } of cases.slice(0, 3)) {
     const tool = tools.find((entry) => entry.name === name);
     assert.ok(tool, `Missing MCP tool ${name}`);
@@ -337,10 +367,10 @@ async function exercise(client, state) {
 }
 
 test(
-  "native bridge process exposes 33 tools and forwards new read calls over an isolated pipe",
+  "native bridge process exposes 39 tools and forwards new read calls over an isolated pipe",
   { timeout: 20_000 },
   async (t) => {
     const state = await fixture(t);
-    await exercise(state.start(bridgeEntry), state);
+    await exercise(state.start(bridgeEntry), 39, state);
   }
 );

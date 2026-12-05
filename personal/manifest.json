@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "DeepWrite Personal",
-  "version": "1.9.5-personal.dw-mcp.20261204.1",
+  "version": "1.9.5-personal.dw-mcp.20261205.1",
   "upstreamVersion": "1.9.5",
   "upstreamCommit": null,
   "referenceSourceCommit": "f1541bc12ac4b8d253cc9814c1b5e1349fbb48ce",
@@ -11,9 +11,9 @@
   "arch": "x64",
   "electronVersion": "42.5.0",
   "baseAsarSha256": "36f00409eb101663604252722e6d177c4756b7de9d444128c6aca1eab5416527",
-  "appAsarSha256": "c8b308c2e25aec2db296944f40497667ce7615c09887f9e247ded467e1edf27f",
-  "payloadSha256": "03778f31998e6d4eef6fdc186de49ec355b8a2b67225797b90eb8664201afe92",
-  "payloadFiles": 67,
+  "appAsarSha256": "509ab17b127b9dffe2d8756ed4de39c01cac0c53e5921d98c7c57b884ffb3d10",
+  "payloadSha256": "ca2ead1a12164a8996f63314736d72f1f69b312e03d4861511db883aac2abcbe",
+  "payloadFiles": 81,
   "enabledPlugins": ["history-list-recovery"],
   "availablePlugins": [
     "history-list-recovery",
@@ -39,7 +39,7 @@
     },
     {
       "path": "out/main/chunks/external-control-CwGofQ1g.js",
-      "sha256": "f99e425f59cfa2a4229a863842bc1b39854ba668bc438090fa3cdcc7d57a774f"
+      "sha256": "887249fc4c3343765b554328b47e465dbd8defd844cefe265fefa23203db18db"
     },
     {
       "path": "out/main/chunks/from-DfEJdBUH.js",
@@ -119,7 +119,7 @@
     },
     {
       "path": "out/main/chunks/src-CMVoedQd.js",
-      "sha256": "b2ed70f80add903d6e69bd4ea2ebaa763f2e1ff1c060a4df65c3c172cf6df49d"
+      "sha256": "14f9ad61d4d433a0f0ded3052e54e9d27f86cd13e0dd29de9a53c9cf14321654"
     },
     {
       "path": "out/main/chunks/src-CbaRAUHk.js",
@@ -127,7 +127,7 @@
     },
     {
       "path": "out/main/chunks/src-LuL8I9Sf.js",
-      "sha256": "03c5e635575f85c3c4f57befb43fbe94fc3e0677c9cbb69acce7bb84f051673b"
+      "sha256": "6f8aadef64188c95059532b063003ab4e75b556b7f29c0038cb7f3cdcaa400da"
     },
     {
       "path": "out/main/chunks/src-cfcm8VDO.js",
@@ -162,28 +162,44 @@
       "sha256": "9a4f215bbe423f77560265c65032a16c0dbe4625b3b96237961ccbe68a5e68e1"
     },
     {
+      "path": "out/main/extras/external-control/chapter-tools.mjs",
+      "sha256": "d20de916a4695b95ccf68b67d219033df88230ed85b6876f51a5399ff4ce3fe1"
+    },
+    {
+      "path": "out/main/extras/external-control/gem-context.mjs",
+      "sha256": "564458802f6164ff4aa07290cc70dfa4c697b199c41bab2563f010ee25dbe59e"
+    },
+    {
+      "path": "out/main/extras/external-control/optimization-contracts.mjs",
+      "sha256": "d99d30510c4ef97b4434fc859cb1884ff0dc6474064a515c0020a7f77cc5417d"
+    },
+    {
       "path": "out/main/extras/external-control/preset-read-tools.mjs",
-      "sha256": "af16d9e16acc89ee501758c77b1b41d695d2e54f9420718acbba76ecb0500bf0"
+      "sha256": "1f15c866540bfdb5351bf73caf8a0f6ceaeb19261c5c3a8fd1ea7c96605acd0c"
     },
     {
       "path": "out/main/extras/external-control/read-contracts.mjs",
-      "sha256": "b97d62ee7a7f9d635d9848e573fa9163f7688a5147a8c2b51bb8f7340f43e0dd"
+      "sha256": "10b751bbe0ee333088c267841a6ecb337b732c12ccdf20b53754ca7436176e73"
     },
     {
       "path": "out/main/extras/external-control/relay-contracts.mjs",
-      "sha256": "b61e097368e11b330e5b63a2add4704ac4ca53037953ec136f9863b2cd3deacd"
+      "sha256": "f70f12fed648c1b5ac9f803c34e0e95d101bfab6847e642ae11ae818321210aa"
+    },
+    {
+      "path": "out/main/extras/external-control/relay-storage.mjs",
+      "sha256": "9e173648c68ff467772677d30fccb59cc0a6b0f6c5e20e5e95abdd394acd44b3"
     },
     {
       "path": "out/main/extras/external-control/subagent-relay.mjs",
-      "sha256": "4f30d50cc1937ec99a653b763135a84e2174a6578656f1644ce30e0186cef2df"
+      "sha256": "a45e86aee4bb0490c116ca5196a92c2172d11c1cccdc7c59bc3802ff3f9dea55"
     },
     {
       "path": "out/main/extras/external-control/team-read-tools.mjs",
-      "sha256": "b832ae9490045f882652913e56b9f187f27acf1f9abbca297271ee717c206eea"
+      "sha256": "ae03c8fcd9c11461a7d0e7c2180527b17a844f2c57c1e48df9ad1c108094bd4d"
     },
     {
       "path": "out/main/index.js",
-      "sha256": "025d67360659daccb21611355decb75e21b0f19e0ba9a45cc2056c024926e6d1"
+      "sha256": "60df8c512453e81b55c8799105b5ede2edb0d3e81b54ebbcce64a4afa5b095b8"
     },
     {
       "path": "out/main/utilities/agent-entry.js",
@@ -195,7 +211,7 @@
     },
     {
       "path": "out/main/utilities/core-entry.js",
-      "sha256": "7990b0dbfdcd0c2846e236e309e025c12a1b61c24e4c84fdd9e511c9b39ca875"
+      "sha256": "7cf66a65d359798040aeb53ad639f4722896ed689381611289d6c78495605f6d"
     },
     {
       "path": "out/main/utilities/storage-migration-entry.js",
@@ -863,7 +879,7 @@
     },
     {
       "path": "out/renderer/assets/SKILL-DZnM-HA_.js",
-      "sha256": "9f28dcbace8c5133417b4834bac3abb1f9e75917087f463a650b1af00805c2f5"
+      "sha256": "1d8b6bb0c9e046543c9453d6f3f19adf28cf9c94c579e643527cde6c37704ac9"
     },
     {
       "path": "out/renderer/assets/SaveConflictDialog-C8yfgGrW.css",
@@ -2333,48 +2349,34 @@
     }
   ],
   "verification": {
-    "nodeTests": 71,
-    "nodeTestsFailed": 0,
-    "relayElectronScenarioGroups": 3,
-    "relayWakeupMs": 12,
-    "isolatedElectronReadScenarioGroups": 4,
-    "isolatedElectronAsarLaunched": true,
-    "isolatedRendererErrors": 0,
-    "nativeMcpTools": 33,
-    "mcpTools": 33,
-    "compiledJsFiles": 405,
-    "relativeModuleLinks": 2069,
-    "exportBindings": 7643,
-    "missingModuleLinks": 0,
-    "newUndefinedSymbols": 0,
-    "baselineCustomizationsPreserved": true,
-    "defaultRelayEnabled": true,
-    "realGeminiWebTested": true,
-    "realModelProvidersTested": false,
-    "privateSyncLiveTested": false,
-    "deployedToUserRuntime": true,
-    "referenceSource": {
-      "version": "1.9.2",
-      "fullSuiteRunForThisRevision": true,
-      "fullSuitePassed": true,
-      "durationMs": 1348477,
-      "report": "verification.json",
-      "scopedPassed": true,
-      "testFilesPassed": 1069,
-      "testsPassed": 7368,
-      "testsSkippedBySuite": 19
+    "nativeTests": {
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0,
+      "report": "native-tests.log"
     },
-    "nativeRelayDefaultEnabled": false,
-    "launcherRelayDefaultEnabled": true,
-    "publicCompanionSetupRequiresConfiguration": true,
-    "publicCompanionLiveBrowserTested": false,
-    "retiredPluginsRemoved": true,
-    "directNativeMcpLauncher": true,
-    "historyPluginRegressionTests": 18,
-    "packageRegressionTests": 2,
-    "isolatedPluginUiVerified": true,
-    "realGeminiWebRetestedForThisRevision": false,
-    "userConfigurationPreservationVerified": true
+    "nativeMcpTools": 39,
+    "isolatedElectron": [
+      "relay-electron-smoke-mlmW9e/result.json",
+      "electron-smoke-dEnisR/result.json",
+      "electron-smoke-7if6cD/result.json"
+    ],
+    "mainModuleSyntax": true,
+    "referenceSourceCheck": {
+      "report": "check-all.log",
+      "ok": false,
+      "unchangedFormattingFailures": 4063,
+      "initialFailedTests": 2,
+      "isolatedRetry": {
+        "passed": 9,
+        "failed": 0,
+        "report": "reference-retry.log"
+      }
+    },
+    "realModelProvidersTested": false,
+    "browserAutomationTested": false,
+    "installedBaselinePreserved": true,
+    "publicReport": "docs/relay-optimizations-verification.md"
   },
   "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins.",
   "previousReleaseVerification": {
@@ -2604,6 +2606,54 @@
     "bundledUserTeams": false,
     "bundledUserData": false,
     "companion": "companions/gemini-auto-relay",
-    "release": "web-relay-20261204.2"
+    "release": "dw-optimizations-20261205.1",
+    "companionUnchanged": true
+  },
+  "previousVersionVerification": {
+    "version": "1.9.5-personal.dw-mcp.20261204.1",
+    "verification": {
+      "nodeTests": 71,
+      "nodeTestsFailed": 0,
+      "relayElectronScenarioGroups": 3,
+      "relayWakeupMs": 12,
+      "isolatedElectronReadScenarioGroups": 4,
+      "isolatedElectronAsarLaunched": true,
+      "isolatedRendererErrors": 0,
+      "nativeMcpTools": 33,
+      "mcpTools": 33,
+      "compiledJsFiles": 405,
+      "relativeModuleLinks": 2069,
+      "exportBindings": 7643,
+      "missingModuleLinks": 0,
+      "newUndefinedSymbols": 0,
+      "baselineCustomizationsPreserved": true,
+      "defaultRelayEnabled": true,
+      "realGeminiWebTested": true,
+      "realModelProvidersTested": false,
+      "privateSyncLiveTested": false,
+      "deployedToUserRuntime": true,
+      "referenceSource": {
+        "version": "1.9.2",
+        "fullSuiteRunForThisRevision": true,
+        "fullSuitePassed": true,
+        "durationMs": 1348477,
+        "report": "verification.json",
+        "scopedPassed": true,
+        "testFilesPassed": 1069,
+        "testsPassed": 7368,
+        "testsSkippedBySuite": 19
+      },
+      "nativeRelayDefaultEnabled": false,
+      "launcherRelayDefaultEnabled": true,
+      "publicCompanionSetupRequiresConfiguration": true,
+      "publicCompanionLiveBrowserTested": false,
+      "retiredPluginsRemoved": true,
+      "directNativeMcpLauncher": true,
+      "historyPluginRegressionTests": 18,
+      "packageRegressionTests": 2,
+      "isolatedPluginUiVerified": true,
+      "realGeminiWebRetestedForThisRevision": false,
+      "userConfigurationPreservationVerified": true
+    }
   }
 }

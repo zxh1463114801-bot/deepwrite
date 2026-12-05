@@ -16,16 +16,26 @@ export function createRelaySchemas(z) {
       pending: z.number().int().nonnegative(),
       claimed: z.number().int().nonnegative(),
       completed: z.number().int().nonnegative(),
-      cancelled: z.number().int().nonnegative()
+      cancelled: z.number().int().nonnegative(),
+      interrupted: z.number().int().nonnegative()
     })
     .strict();
   const taskSummary = z
     .object({
       taskId,
-      status: z.enum(["pending", "claimed", "completed", "cancelled"]),
+      status: z.enum([
+        "pending",
+        "claimed",
+        "completed",
+        "cancelled",
+        "interrupted"
+      ]),
       createdAt: z.string(),
       claimedAt: z.string().optional(),
       completedAt: z.string().optional(),
+      leaseExpiresAt: z.string().optional(),
+      reason: z.string().optional(),
+      savedAs: z.string().optional(),
       subagentId: z.string().optional(),
       subagentName: z.string().optional(),
       drawVariant: z.string().optional(),
@@ -36,18 +46,28 @@ export function createRelaySchemas(z) {
       ]),
       hasTools: z.boolean(),
       promptChars: z.number().int().nonnegative(),
-      taskPreview: z.string()
+      taskPreview: z.string(),
+      staticHash: z.string().optional(),
+      continuesTaskId: z.string().optional()
     })
     .strict();
   const ExternalListSubagentRelayTasksInputSchema = z
     .object({
       status: z
-        .enum(["active", "pending", "claimed", "completed", "cancelled", "all"])
+        .enum([
+          "active",
+          "pending",
+          "claimed",
+          "completed",
+          "cancelled",
+          "interrupted",
+          "all"
+        ])
         .optional()
         .describe(
           "Filter tasks by lifecycle status. Defaults to active (pending + claimed)."
         ),
-      limit: z.number().int().min(1).max(50).optional()
+      limit: z.number().int().min(1).max(200).optional()
     })
     .strict();
   const ExternalListSubagentRelayTasksResultSchema = z
@@ -55,6 +75,17 @@ export function createRelaySchemas(z) {
       relay,
       counts,
       oldestPendingAgeSec: z.number().int().nonnegative(),
+      members: z.array(
+        z
+          .object({
+            subagentId: z.string().optional(),
+            subagentName: z.string().optional(),
+            pending: z.number().int().nonnegative(),
+            claimed: z.number().int().nonnegative(),
+            oldestPendingAgeSec: z.number().int().nonnegative()
+          })
+          .strict()
+      ),
       tasks: z.array(taskSummary)
     })
     .strict();
@@ -85,7 +116,12 @@ export function createRelaySchemas(z) {
         .optional()
         .describe(
           "Include structured chat messages/tools alongside webPrompt. Defaults to false to save tokens."
-        )
+        ),
+      staticHash: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
+      continuesTaskId: taskId.optional()
     })
     .strict();
   const toolCall = z
@@ -148,7 +184,11 @@ export function createRelaySchemas(z) {
         )
     })
     .strict();
+  const ExternalRelayLeaseInputSchema = z
+    .object({ taskId, claimToken: z.string().trim().min(1).max(120) })
+    .strict();
   return {
+    ExternalRelayLeaseInputSchema,
     ExternalListSubagentRelayTasksInputSchema,
     ExternalListSubagentRelayTasksResultSchema,
     ExternalClaimSubagentRelayTaskInputSchema,

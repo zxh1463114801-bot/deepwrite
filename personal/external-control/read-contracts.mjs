@@ -58,6 +58,7 @@ export function createReadSchemas(z, { WorkTypeSchema }) {
   const ExternalListDwPresetsResultSchema = z
     .object({
       experimentalEnabled: z.boolean(),
+      versionHash: z.string().optional(),
       presets: z.array(
         preset
           .extend({
@@ -264,7 +265,12 @@ export function createReadSchemas(z, { WorkTypeSchema }) {
       ),
       subagentId: id.describe(
         "Exact member id or name, including Chinese names."
-      )
+      ),
+      sections: z
+        .array(z.string().trim().min(1).max(200))
+        .min(1)
+        .max(30)
+        .optional()
     })
     .strict();
   const ExternalGetAgentTeamMemberResultSchema = z

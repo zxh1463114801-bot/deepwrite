@@ -12,7 +12,7 @@ test("relay inputs are strict and enforce contract boundaries", () => {
   const list = schemas.ExternalListSubagentRelayTasksInputSchema;
   assert.equal(list.parse({}).status, undefined);
   assert.equal(list.safeParse({ extra: true }).success, false);
-  assert.equal(list.safeParse({ limit: 51 }).success, false);
+  assert.equal(list.safeParse({ limit: 201 }).success, false);
 
   const claim = schemas.ExternalClaimSubagentRelayTaskInputSchema;
   assert.equal(claim.safeParse({ taskId: "  task-1  " }).success, true);

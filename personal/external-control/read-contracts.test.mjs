@@ -53,7 +53,7 @@ function presetSummary() {
   const preset = native.yo.parse({
     ...native.bo({
       id: "starlight",
-      name: "示例",
+      name: "星光",
       description: "世界共创",
       personaName: "执笔者"
     }),
@@ -104,7 +104,7 @@ function teamSummary() {
 function memberFields() {
   return {
     id: "starlight-writer",
-    name: "示例写手",
+    name: "星光执笔",
     enabled: true,
     agentMode: "pure-bare",
     modelMode: "inherit",
@@ -173,9 +173,9 @@ test("all read inputs remain strict and accept omitted optional controls", () =>
     task: "续写"
   });
   assert.deepEqual(
-    ExternalGetAgentTeamMemberInputSchema.parse({ subagentId: "示例写手" }),
+    ExternalGetAgentTeamMemberInputSchema.parse({ subagentId: "星光执笔" }),
     {
-      subagentId: "示例写手"
+      subagentId: "星光执笔"
     }
   );
   for (const [schema, input] of [
@@ -238,7 +238,7 @@ test("compile accepts both variant override forms and preserves task and world t
       variants,
       presetId: "starlight",
       teamId: "team",
-      subagentId: "示例写手",
+      subagentId: "星光执笔",
       mode: "写作",
       workId: "book",
       targetDocumentId: "file_chapter_1:body"
@@ -300,7 +300,7 @@ test("preset directories accept disabled experimental state and both preset sour
           teamName: "创作组",
           enabled: true,
           subagentId: "writer",
-          subagentName: "示例写手",
+          subagentName: "星光执笔",
           defaultMode: "write",
           variantOverrides: { style: null }
         }
@@ -443,7 +443,7 @@ test("compact roster forbids settings and full preset copies", () => {
 });
 
 test("member input supports exact ids, Chinese names and enabled-team type selection", () => {
-  for (const subagentId of ["starlight-writer", "示例写手"]) {
+  for (const subagentId of ["starlight-writer", "星光执笔"]) {
     assert.equal(
       ExternalGetAgentTeamMemberInputSchema.safeParse({
         subagentId,
@@ -564,7 +564,7 @@ test("unchanged native MCP bridge lists and forwards each new tool through the s
       name === "compile_dw_preset"
         ? { task: "续写" }
         : name === "get_agent_team_member"
-          ? { teamId: "team", subagentId: "示例写手" }
+          ? { teamId: "team", subagentId: "星光执笔" }
           : { teamId: "team" };
     const reply = await handlers.get("tools/call")({
       params: { name, arguments: args }

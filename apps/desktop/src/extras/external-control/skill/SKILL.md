@@ -85,6 +85,7 @@ For long works, `get_work.continuity` reports `current`, `needs_review` or `unve
 
 Long-agent compatibility: `list(scope_id="book_line", view="continuity")` returns the book overview and concrete next calls. On chapter reads, an identical redundant `chapter_id` is removed; conflicting ids still fail. A standalone `max_chars` means `range="head"` and never grants a full-read editing credential. Results begin with `【参数归一化】` when corrected. `toolUsage.directSucceeded` and `normalizedSucceeded` partition successful trace calls; normalization does not hide failed calls.
 
+
 ## DW presets and team members (1.9.5)
 
 - Use list_dw_presets to discover native DW presets in the workspace library and enabled teams. source selects all, library or team; teamId selects a particular team, and workType filters team types. The experimentalEnabled field reports the UI switch; false does not block these read tools. Catalogs include modes and group/variant names, without variant content.
@@ -97,9 +98,18 @@ Long-agent compatibility: `list(scope_id="book_line", view="continuity")` return
 
 ## Subagent External Relay (local loopback)
 
-- The relay is disabled by default. Enable it with DEEPWRITE_SUBAGENT_RELAY=1; configure DEEPWRITE_SUBAGENT_RELAY_PORT (default 18960) and DEEPWRITE_SUBAGENT_RELAY_KEY (default dw-local-relay). It binds only 127.0.0.1. The waiting task queue is memory-only; restarting DeepWrite discards pending work, so ask the main agent to spawn it again.
-- In the connected MCP client, call list_subagent_relay_tasks, then claim_subagent_relay_task without taskId to claim the oldest pending task. Keep the returned taskId and claimToken for this session. If a response was lost, reclaim with that token; if the token was lost, explicitly specify taskId and reclaimClaimed:true. Submit the completed result with submit_subagent_relay_task using the taskId and claimToken.
-- Use task.webPrompt as the complete prompt. For requiredFormat dw_preset_tags, preserve both <推演>...</推演> and <交付>...</交付> in content exactly; never strip these tags or submit only a summary. Long responses may use ordered partIndex segments, followed by final:true and contentChars equal to the combined character count.
-- Each content submission is limited to 60,000 characters. Use at most 20 parts (partIndex 0..19), totaling at most 400,000 characters. Missing tags, out-of-order parts or incorrect contentChars leave the request waiting for correction.
-- The OpenAI-compatible relay is at http://127.0.0.1:18960/v1 with model gemini-web-relay. GET /v1/models returns its model. Model connection probes reply OK directly. Streamed requests send keep-alive comments while waiting; stream:false cannot send heartbeats and may be interrupted by a client timeout. A disconnected request is cancelled. Tasks are not persisted across restart.
-- list_subagent_relay_tasks is read-only. Claim and submit are write operations requiring the existing external-control client authorization; their concurrent dispatch bypasses the operation queue so an active parent waiting on a subagent can receive its result.
+- Enable with DEEPWRITE_SUBAGENT_RELAY=1; listen only on 127.0.0.1. Port defaults to 18960; DEEPWRITE_SUBAGENT_RELAY_KEY sets the bearer key. Use stream:true for heartbeats.
+- list_subagent_relay_tasks shows counts, member statistics and interrupted work. A restart records interrupted metadata; it cannot resurrect the original HTTP request. Ask the parent to reissue only unfinished work.
+- claim_subagent_relay_task leases a pending task for 15 minutes. Retain taskId/claimToken; renew_subagent_relay_lease extends it. Expiry returns it to pending and invalidates the old token. Explicit taskId/reclaimClaimed:true rotates the token.
+- Generate from task.webPrompt. Preserve <推演>...</推演> and <交付>...</交付> when requested. Recommend segments at most 15000 UTF-16 code units, hard limit 60000 each, at most 20 segments and 400000 total. partIndex starts at zero; final:false stores a part. contentChars, when supplied, always means the complete combined UTF-16 length.
+- get_subagent_relay_submission returns receivedParts, nextPartIndex and receivedChars. Identical repeated parts are safe; conflicting repeated parts are rejected. Failed final validation can be corrected without resending accepted parts.
+- Cancelled/interrupted tasks do not resume; valid late tokens can save raw content locally as an orphan, returning accepted:false and savedAs. The journal excludes prompt text, body text and plain tokens. Terminal records and their files expire after 24 hours or 200 retained records.
+- export_member_gem / export_gem_bundle return instructions, optional knowledge files, staticHash and versionHash. Pass the exact staticHash when claiming only after installing those instructions. Hash mismatch returns the full prompt. Each independent task batch uses a new Gem conversation.
+- Only if continuing the exact same conversation, pass the returned continuesTaskId when claiming a matched follow-up; otherwise the complete history is returned. Do not assume a similar task belongs to the same conversation.
+- Claim, renewal and submission use existing write authorization/audit and bypass the write queue. No browser automation or website access is performed.
+
+## Chapter preparation and atomic writes
+
+- prepare_chapter_context(workId, chapterNo, opts?) accepts a one-based narrative chapter position or an exact chapter-card id. It returns document content and baseRevisions, prior handoff/state/tail, matching character profiles/relationships, and matching or explicit ruleFileIds. Inspect omitted/truncated; inferred references may be incomplete. Supply characterIds/ruleFileIds when needed.
+- commit_chapter(workId, chapterNo, documents, baseRevisions) writes body and optional handoff, characterState, foreshadowing together through the native Core transaction. Include a revision for every supplied document. A conflict returns applied:false and current revisions; reread and reconcile instead of retrying stale text. It does not create a continuity-ledger review or approve its contents.
+- get_agent_team_member accepts sections with exact Markdown heading titles; missing or ambiguous titles are rejected. Exported Gem instructions come from current team presets, not a separately maintained prompt.

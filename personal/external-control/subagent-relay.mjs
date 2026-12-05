@@ -3,6 +3,8 @@ import { Buffer } from "node:buffer";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import process from "node:process";
 import { clearTimeout, setInterval, setTimeout } from "node:timers";
+import { RelayStorage, estimateTokens, tokenHash } from "./relay-storage.mjs";
+import { staticHash } from "./gem-context.mjs";
 
 const MODEL = "gemini-web-relay";
 const MAX_BODY = 16 * 1024 * 1024;
@@ -43,7 +45,8 @@ export class SubagentRelayBroker {
     env = process.env,
     notify = () => {},
     now = Date.now,
-    heartbeatMs = 5000
+    heartbeatMs = 5000,
+    storageDirectory
   } = {}) {
     this.Error =
       ExternalControlError ??
@@ -58,10 +61,33 @@ export class SubagentRelayBroker {
     this.now = now;
     this.heartbeatMs = heartbeatMs;
     this.tasks = new Map();
+    this.continuations = new Map();
     this.server = null;
     this.port = null;
     this.error = null;
     this.sockets = new Set();
+    let interrupted = 0;
+    try {
+      this.storage = new RelayStorage(storageDirectory);
+      for (const record of this.storage.recover()) {
+        const task = { taskPreview: "", ...record };
+        if (["pending", "claimed"].includes(task.status)) {
+          task.status = "interrupted";
+          task.completedAt = new Date(this.now()).toISOString();
+          task.reason = "restart";
+          this.storage.append(task);
+          interrupted++;
+        }
+        this.tasks.set(task.taskId, task);
+      }
+      this.prune();
+    } catch (error) {
+      this.storage ??= new RelayStorage();
+      this.storageFailed = true;
+      this.error = `子智能体持久化存储不可用：${error.message}`;
+      this.notice(this.error);
+    }
+    if (interrupted) this.notice(`${interrupted} 个子智能体任务因重启中断。`);
   }
   invalid(message) {
     throw new this.Error("external.invalid_input", message);
@@ -83,7 +109,13 @@ export class SubagentRelayBroker {
     };
   }
   counts() {
-    const result = { pending: 0, claimed: 0, completed: 0, cancelled: 0 };
+    const result = {
+      pending: 0,
+      claimed: 0,
+      completed: 0,
+      cancelled: 0,
+      interrupted: 0
+    };
     for (const task of this.tasks.values()) result[task.status]++;
     return result;
   }
@@ -107,16 +139,25 @@ export class SubagentRelayBroker {
       createdAt: t.createdAt,
       ...(t.claimedAt ? { claimedAt: t.claimedAt } : {}),
       ...(t.completedAt ? { completedAt: t.completedAt } : {}),
+      ...(t.leaseExpiresAt ? { leaseExpiresAt: t.leaseExpiresAt } : {}),
+      ...(t.reason ? { reason: t.reason } : {}),
+      ...(t.savedAs ? { savedAs: t.savedAs } : {}),
       subagentId: t.subagentId,
       subagentName: t.subagentName,
       drawVariant: t.drawVariant,
       requiredFormat: t.requiredFormat,
       hasTools: t.hasTools,
       promptChars: t.promptChars,
-      taskPreview: t.taskPreview
+      taskPreview: t.taskPreview,
+      ...(t.staticHash ? { staticHash: t.staticHash } : {}),
+      ...(t.continuesTaskId ? { continuesTaskId: t.continuesTaskId } : {})
     };
   }
   list(input = {}) {
+    if (!this.storageFailed) {
+      this.prune();
+      this.expireLeases();
+    }
     const status = input.status ?? "active",
       limit = input.limit ?? 50;
     if (
@@ -126,17 +167,19 @@ export class SubagentRelayBroker {
         "claimed",
         "completed",
         "cancelled",
+        "interrupted",
         "all"
       ].includes(status) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
-      limit > 50
+      limit > 200
     )
       this.invalid("无效的状态或数量。");
     return {
       relay: this.relay(),
       counts: this.counts(),
       oldestPendingAgeSec: this.age(),
+      members: this.memberStats(),
       tasks: [...this.tasks.values()]
         .filter(
           (t) =>
@@ -147,6 +190,133 @@ export class SubagentRelayBroker {
         )
         .slice(0, limit)
         .map((t) => this.summary(t))
+    };
+  }
+  notice(message) {
+    try {
+      this.notify({
+        pending: this.counts().pending,
+        oldestPendingAgeSec: this.age(),
+        warning: true,
+        message
+      });
+    } catch {
+      /* Notification availability must not affect task delivery. */
+    }
+  }
+  memberStats() {
+    const members = new Map();
+    for (const task of this.tasks.values()) {
+      const key = task.subagentId ?? task.subagentName;
+      if (!members.has(key))
+        members.set(key, {
+          subagentId: task.subagentId,
+          subagentName: task.subagentName,
+          pending: 0,
+          claimed: 0,
+          oldestPendingAgeSec: 0
+        });
+      const row = members.get(key);
+      if (task.status === "pending") {
+        row.pending++;
+        row.oldestPendingAgeSec = Math.max(
+          row.oldestPendingAgeSec,
+          Math.floor((this.now() - task.createdMs) / 1000)
+        );
+      } else if (task.status === "claimed") row.claimed++;
+    }
+    return [...members.values()];
+  }
+  prune() {
+    const terminal = [...this.tasks.values()].filter(
+      (t) => !["pending", "claimed"].includes(t.status)
+    );
+    const removed = terminal.filter(
+      (t, i) =>
+        i < terminal.length - 200 ||
+        this.now() - Date.parse(t.completedAt) > 86400000
+    );
+    for (const task of removed) {
+      this.storage.removeTask(task);
+      this.tasks.delete(task.taskId);
+    }
+    if (removed.length) this.storage.compact([...this.tasks.values()]);
+  }
+  expireLeases() {
+    for (const task of this.tasks.values())
+      if (
+        task.status === "claimed" &&
+        this.now() >= Date.parse(task.leaseExpiresAt)
+      ) {
+        const record = {
+          ...task,
+          status: "pending",
+          claimTokenHash: undefined,
+          leaseExpiresAt: undefined
+        };
+        this.storage.append(record);
+        task.status = "pending";
+        task.hadClaim = true;
+        delete task.claimToken;
+        delete task.claimTokenHash;
+        delete task.leaseExpiresAt;
+        clearTimeout(task.leaseTimer);
+        this.notice(
+          `子智能体「${task.subagentName}」领单租约已过期，任务已退回待接单。`
+        );
+      }
+  }
+  scheduleLease(task) {
+    clearTimeout(task.leaseTimer);
+    task.leaseTimer = setTimeout(
+      () => {
+        try {
+          this.expireLeases();
+        } catch (error) {
+          this.error = `领单租约更新失败：${error.message}`;
+          this.notice(this.error);
+        }
+      },
+      Math.max(1, Date.parse(task.leaseExpiresAt) - this.now())
+    );
+    task.leaseTimer.unref?.();
+  }
+  renewLease(input) {
+    this.expireLeases();
+    const task = this.tasks.get(input?.taskId);
+    if (
+      !task ||
+      task.status !== "claimed" ||
+      !safeEqual(task.claimToken, input.claimToken)
+    )
+      this.invalid("无法续约：任务未领单、租约已过期或 claimToken 不匹配。");
+    const leaseExpiresAt = new Date(
+      this.now() + positive(this.env.DEEPWRITE_SUBAGENT_RELAY_LEASE_MS, 900000)
+    ).toISOString();
+    this.storage.append({ ...task, leaseExpiresAt });
+    task.leaseExpiresAt = leaseExpiresAt;
+    this.scheduleLease(task);
+    return { taskId: task.taskId, renewed: true, leaseExpiresAt };
+  }
+  submissionStatus(input) {
+    this.expireLeases();
+    const task = this.tasks.get(input?.taskId);
+    if (
+      !task ||
+      !task.claimTokenHash ||
+      !safeEqual(task.claimTokenHash, tokenHash(input.claimToken))
+    )
+      this.invalid("无法读取分片：claimToken 不匹配或已失效。");
+    const stored = task.parts ? task : this.storage.loadParts(task);
+    return {
+      taskId: task.taskId,
+      status: task.status,
+      receivedParts: stored.parts.map((_, i) => i),
+      receivedChars: stored.parts.join("").length,
+      nextPartIndex: stored.parts.length,
+      ...(stored.expectedChars !== undefined
+        ? { contentChars: stored.expectedChars }
+        : {})
     };
   }
   announce(warning = false) {
@@ -163,6 +333,7 @@ export class SubagentRelayBroker {
     }
   }
   async start() {
+    if (this.storageFailed) return this.relay();
     if (this.server || this.env.DEEPWRITE_SUBAGENT_RELAY !== "1")
       return this.relay();
     this.error = null;
@@ -355,6 +526,7 @@ export class SubagentRelayBroker {
       this.deliver(task, "OK", []);
       return;
     }
+    this.storage.append(task);
     this.tasks.set(task.taskId, task);
     const cancel = () => {
       if (["pending", "claimed"].includes(task.status)) {
@@ -377,10 +549,14 @@ export class SubagentRelayBroker {
       : null;
     task.deadline = setTimeout(
       () => {
+        task.reason = "timeout";
         this.deliverError(task, "子智能体桥等待超时。");
         this.terminal(task, "cancelled");
       },
-      positive(this.env.DEEPWRITE_SUBAGENT_RELAY_TIMEOUT_MS, 3600000)
+      positive(
+        this.env[`DEEPWRITE_SUBAGENT_RELAY_TIMEOUT_MS_${task.subagentId}`],
+        positive(this.env.DEEPWRITE_SUBAGENT_RELAY_TIMEOUT_MS, 3600000)
+      )
     );
     task.warning = setTimeout(
       () => {
@@ -425,8 +601,33 @@ export class SubagentRelayBroker {
       )
       .join("\n\n");
     const webPrompt = `【系统角色与规则】\n${systems}\n\n${history ? `【上下文与历史消息】\n${history}\n\n` : ""}【本轮子智能体任务】\n${last}${tools.length ? `\n\n【可用工具定义】\n${JSON.stringify(tools)}` : ""}\n\n【回传指令】\n生成完整结果后调用 submit_subagent_relay_task，taskId 为 ${taskId}，并使用领单返回的 claimToken。${requiredFormat === "dw_preset_tags" ? "content 必须原样保留 <推演>...</推演> 与 <交付>...</交付> 标签，严禁剥离标签或只交摘要。" : "提交完整 content 或可用工具调用。"}`;
+    const continuationMatches = [...this.continuations.values()].filter(
+      (previous) =>
+        previous.staticHash === staticHash(systems) &&
+        previous.messages.length < body.messages.length &&
+        previous.messages.every(
+          (message, i) =>
+            JSON.stringify(message) ===
+            JSON.stringify(this.canonicalMessage(body.messages[i]))
+        )
+    );
+    const previous =
+      continuationMatches.length === 1 ? continuationMatches[0] : null;
     return {
       taskId,
+      staticHash: staticHash(systems),
+      systemPrefix: `【系统角色与规则】\n${systems}\n\n`,
+      ...(previous
+        ? {
+            continuesTaskId: previous.taskId,
+            continuationPrompt: `【同一会话的新增消息】\n${body.messages
+              .slice(previous.messages.length)
+              .map((message) => JSON.stringify(message))
+              .join(
+                "\n"
+              )}\n\n${webPrompt.slice(webPrompt.indexOf("【回传指令】"))}`
+          }
+        : {}),
       status: "pending",
       createdMs: this.now(),
       createdAt: new Date(this.now()).toISOString(),
@@ -456,9 +657,12 @@ export class SubagentRelayBroker {
     };
   }
   claim(input = {}) {
+    this.expireLeases();
     let task = input.taskId
       ? this.tasks.get(input.taskId)
-      : [...this.tasks.values()].find((t) => t.status === "pending");
+      : input.claimToken
+        ? undefined
+        : [...this.tasks.values()].find((t) => t.status === "pending");
     if (input.taskId && !task)
       throw new this.Error("external.not_found", "找不到该子智能体任务。");
     if (!task && input.claimToken)
@@ -485,19 +689,47 @@ export class SubagentRelayBroker {
         status: "claimed",
         message: "该任务正在由其他会话处理。"
       };
+    const next = {
+      ...task,
+      status: "claimed",
+      leaseExpiresAt: new Date(
+        this.now() +
+          positive(this.env.DEEPWRITE_SUBAGENT_RELAY_LEASE_MS, 900000)
+      ).toISOString()
+    };
     if (task.status === "pending" || input.reclaimClaimed) {
-      task.claimToken = randomUUID();
-      task.claimedAt = new Date(this.now()).toISOString();
+      next.claimToken = randomUUID();
+      next.claimTokenHash = tokenHash(next.claimToken);
+      next.hadClaim = true;
+      next.claimedAt = new Date(this.now()).toISOString();
     }
-    task.status = "claimed";
+    this.storage.append(next);
+    Object.assign(task, next);
+    this.scheduleLease(task);
     clearTimeout(task.warning);
+    let prompt = task.webPrompt;
+    if (task.continuesTaskId && input.continuesTaskId === task.continuesTaskId)
+      prompt = task.continuationPrompt;
+    const staticStale = input.staticHash !== task.staticHash;
+    if (!staticStale) prompt = prompt.replace(task.systemPrefix, "");
     return {
       found: true,
       relay: this.relay(),
       task: {
         ...this.summary(task),
         claimToken: task.claimToken,
-        webPrompt: task.webPrompt,
+        webPrompt: prompt,
+        staticStale,
+        ...(staticStale
+          ? {
+              staticMessage:
+                "Gem静态指令未匹配，已返回全量内容；请重新导出Gem。"
+            }
+          : {}),
+        recommendedPartChars: 15000,
+        receivedParts: task.parts.map((_, i) => i),
+        receivedChars: task.parts.join("").length,
+        nextPartIndex: task.parts.length,
         ...(input.includeMessages
           ? {
               messages: globalThis.structuredClone(task.messages),
@@ -508,6 +740,7 @@ export class SubagentRelayBroker {
     };
   }
   submit(input) {
+    this.expireLeases();
     if (!input || typeof input.taskId !== "string")
       this.invalid("缺少 taskId。");
     const task = this.tasks.get(input.taskId);
@@ -519,12 +752,12 @@ export class SubagentRelayBroker {
       accepted: false,
       message
     });
-    if (task.status === "cancelled")
-      return reject("该任务已在 DeepWrite 端中止，本次提交已忽略。");
     if (task.status === "completed") return reject("该任务此前已完成提交。");
+    const late = ["cancelled", "interrupted"].includes(task.status);
     if (
-      task.status === "claimed" &&
-      !safeEqual(task.claimToken, input.claimToken)
+      (late || task.hadClaim || task.status === "claimed") &&
+      (!task.claimTokenHash ||
+        !safeEqual(task.claimTokenHash, tokenHash(input.claimToken)))
     )
       return reject("claimToken 不匹配，任务正在由其他会话处理。");
     if (
@@ -569,6 +802,8 @@ export class SubagentRelayBroker {
       )
     )
       this.invalid("toolCalls 格式错误。");
+    if (late && calls.length)
+      return reject("已结束任务不能执行工具调用，只能保存迟到的正文。");
     if (calls.length && !task.hasTools) this.invalid("该任务未提供可用工具。");
     if (
       calls.some((c) => !task.tools.some((t) => t?.function?.name === c.name))
@@ -577,6 +812,7 @@ export class SubagentRelayBroker {
     if (!input.content?.trim() && !calls.length && !input.error)
       this.invalid("必须提供非空 content、toolCalls 或 error。");
     if (input.error) {
+      if (late) return reject("任务已结束，无需再次报告执行错误。");
       this.deliverError(task, input.error);
       this.terminal(task, "completed");
       return {
@@ -587,10 +823,31 @@ export class SubagentRelayBroker {
         toolCallCount: 0
       };
     }
+    if (late && !task.parts) Object.assign(task, this.storage.loadParts(task));
     const segmented =
       input.partIndex !== undefined ||
       input.final === false ||
       task.parts.length > 0;
+    if (
+      segmented &&
+      Number.isInteger(input.partIndex) &&
+      input.partIndex >= 0 &&
+      input.partIndex < task.parts.length
+    ) {
+      if (task.parts[input.partIndex] !== input.content)
+        return reject(
+          `分段 ${input.partIndex} 与已保存内容冲突，请先查询 get_subagent_relay_submission。`
+        );
+      return {
+        taskId: task.taskId,
+        status: task.status,
+        accepted: !late,
+        duplicate: true,
+        final: false,
+        nextPartIndex: task.parts.length,
+        receivedChars: task.parts.join("").length
+      };
+    }
     if (
       segmented &&
       (!Number.isInteger(input.partIndex) ||
@@ -603,14 +860,48 @@ export class SubagentRelayBroker {
       this.invalid("工具调用只能在最终分段提交。");
     const raw = (segmented ? task.parts.join("") : "") + (input.content ?? "");
     if (raw.length > 400000) this.invalid("累计正文不得超过 400000 字符。");
+    if (late && input.final !== false) {
+      const savedAs = this.storage.orphan(task, raw);
+      if (!savedAs)
+        return reject("任务已结束，未配置持久化目录，无法保存迟到正文。");
+      task.savedAs = savedAs;
+      this.storage.append(task);
+      this.notice(
+        `子智能体「${task.subagentName}」的迟到正文已保存至 ${savedAs}`
+      );
+      return {
+        ...reject(
+          "任务已结束，原始正文已保存供手动采用，未执行标签校验或工具调用。"
+        ),
+        savedAs,
+        receivedChars: raw.length
+      };
+    }
     const expected = input.contentChars ?? task.expectedChars;
+    if (
+      task.expectedChars !== undefined &&
+      input.contentChars !== undefined &&
+      input.contentChars !== task.expectedChars
+    )
+      return reject(`contentChars 与已保存的 ${task.expectedChars} 不一致。`);
     if (input.final === false) {
+      this.storage.saveParts(
+        task,
+        [...task.parts, input.content ?? ""],
+        expected
+      );
       task.parts.push(input.content ?? "");
       task.expectedChars = expected;
+      const savedAs = late ? this.storage.orphan(task, raw) : null;
+      if (savedAs) {
+        task.savedAs = savedAs;
+        this.storage.append(task);
+      }
       return {
         taskId: task.taskId,
         status: task.status,
-        accepted: true,
+        accepted: !late,
+        ...(savedAs ? { savedAs } : {}),
         final: false,
         nextPartIndex: task.parts.length,
         receivedChars: raw.length
@@ -620,15 +911,29 @@ export class SubagentRelayBroker {
       return reject(
         `contentChars 不一致：期望 ${expected}，实际 ${raw.length}。`
       );
-    const content = stripFence(raw);
-    if (
-      task.requiredFormat === "dw_preset_tags" &&
-      (!/<推演>[\s\S]*?<\/推演>/.test(content) ||
-        !/<交付>[\s\S]*?<\/交付>/.test(content))
-    )
-      return reject(
-        "正文缺少成对的 <推演>...</推演> 或 <交付>...</交付> 标签。"
-      );
+    let content = stripFence(raw);
+    let repaired = false;
+    if (task.requiredFormat === "dw_preset_tags") {
+      if (
+        this.env.DEEPWRITE_SUBAGENT_RELAY_REPAIR_CLOSING_TAG === "1" &&
+        expected === raw.length &&
+        /<推演>[\s\S]*?<\/推演>/.test(content) &&
+        (content.match(/<交付>/g) ?? []).length === 1 &&
+        !content.includes("</交付>")
+      ) {
+        content += "</交付>";
+        repaired = true;
+      }
+      for (const tag of ["<推演>", "</推演>", "<交付>", "</交付>"]) {
+        const count = content.split(tag).length - 1;
+        if (count !== 1)
+          return reject(
+            `${count ? `${tag} 出现了 ${count} 次` : `缺少 ${tag}`}；正文末尾：${content.slice(-50)}`
+          );
+      }
+      if (!/<推演>[\s\S]*?<\/推演>[\s\S]*?<交付>[\s\S]*?<\/交付>/.test(content))
+        return reject("<推演> 与 <交付> 标签顺序错误或交叉嵌套。");
+    }
     this.deliver(task, content, calls);
     this.terminal(task, "completed");
     return {
@@ -636,14 +941,26 @@ export class SubagentRelayBroker {
       status: "completed",
       accepted: true,
       deliveredChars: content.length,
-      toolCallCount: calls.length
+      toolCallCount: calls.length,
+      ...(repaired ? { repairedClosingTag: true } : {})
     };
   }
   terminal(task, status) {
     if (!["pending", "claimed"].includes(task.status)) return;
     task.status = status;
     task.completedAt = new Date(this.now()).toISOString();
-    for (const timer of [task.heartbeat, task.deadline, task.warning])
+    try {
+      this.storage.append(task);
+    } catch (error) {
+      this.error = `任务结束日志写入失败：${error.message}`;
+      this.notice(this.error);
+    }
+    for (const timer of [
+      task.heartbeat,
+      task.deadline,
+      task.warning,
+      task.leaseTimer
+    ])
       clearTimeout(timer);
     task.cleanup?.();
     for (const key of [
@@ -652,21 +969,20 @@ export class SubagentRelayBroker {
       "webPrompt",
       "parts",
       "expectedChars",
+      "systemPrefix",
+      "continuationPrompt",
       "claimToken",
       "res",
       "heartbeat",
       "deadline",
       "warning",
+      "leaseTimer",
       "cleanup"
     ])
       delete task[key];
     this.tasks.delete(task.taskId);
     this.tasks.set(task.taskId, task);
-    const terminal = [...this.tasks.values()].filter((t) =>
-      ["completed", "cancelled"].includes(t.status)
-    );
-    for (const old of terminal.slice(0, Math.max(0, terminal.length - 50)))
-      this.tasks.delete(old.taskId);
+    this.prune();
   }
   deliverError(task, message) {
     const error = {
@@ -691,11 +1007,25 @@ export class SubagentRelayBroker {
             : JSON.stringify(c.arguments)
       }
     }));
+    if (this.tasks.has(task.taskId)) {
+      this.continuations.set(task.taskId, {
+        taskId: task.taskId,
+        staticHash: task.staticHash,
+        messages: [
+          ...task.messages.map((message) => this.canonicalMessage(message)),
+          this.canonicalMessage({
+            role: "assistant",
+            content: content || null,
+            ...(calls.length ? { tool_calls: toolCalls } : {})
+          })
+        ]
+      });
+      while (this.continuations.size > 50)
+        this.continuations.delete(this.continuations.keys().next().value);
+    }
     const usage = {
-      prompt_tokens: Math.ceil(task.promptChars / 4),
-      completion_tokens: Math.ceil(
-        (content.length + JSON.stringify(toolCalls).length) / 4
-      )
+      prompt_tokens: estimateTokens(task.webPrompt ?? ""),
+      completion_tokens: estimateTokens(content + JSON.stringify(toolCalls))
     };
     usage.total_tokens = usage.prompt_tokens + usage.completion_tokens;
     const finish = calls.length ? "tool_calls" : "stop";
@@ -734,6 +1064,14 @@ export class SubagentRelayBroker {
       send({ tool_calls: toolCalls.map((c, index) => ({ index, ...c })) });
     send({}, finish, { usage });
     res.end("data: [DONE]\n\n");
+  }
+  canonicalMessage(message) {
+    return {
+      role: message.role,
+      content: text(message.content),
+      ...(message.tool_calls ? { tool_calls: message.tool_calls } : {}),
+      ...(message.tool_call_id ? { tool_call_id: message.tool_call_id } : {})
+    };
   }
 }
 

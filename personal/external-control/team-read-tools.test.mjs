@@ -148,6 +148,45 @@ function snapshot(teams = [team()], enabledTeamIds = { long: "long-team" }) {
   return { teams, enabledTeamIds };
 }
 
+test("member section reads preserve headings and reject missing or ambiguous titles", () => {
+  const selected = team({
+    settings: {
+      teams: [
+        {
+          parentAgentId: "long",
+          subagents: [
+            member({
+              systemPrompt: "# A\nfirst\n## Child\ndetail\n# B\nsecond"
+            })
+          ]
+        }
+      ]
+    }
+  });
+  const result = tools.getAgentTeamMember(snapshot([selected]), {
+    subagentId: "writer",
+    sections: ["A"]
+  });
+  assert.equal(result.member.systemPrompt, "# A\nfirst\n## Child\ndetail");
+  assert.throws(
+    () =>
+      tools.getAgentTeamMember(snapshot([selected]), {
+        subagentId: "writer",
+        sections: ["absent"]
+      }),
+    /不存在/
+  );
+  selected.settings.teams[0].subagents[0].systemPrompt += "\n# A\nambiguous";
+  assert.throws(
+    () =>
+      tools.getAgentTeamMember(snapshot([selected]), {
+        subagentId: "writer",
+        sections: ["A"]
+      }),
+    /不唯一/
+  );
+});
+
 function assertNoPresetContent(value) {
   const serialized = JSON.stringify(value);
   for (const secret of [
