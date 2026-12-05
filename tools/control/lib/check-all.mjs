@@ -459,6 +459,7 @@ export async function runAllChecks({
         const summary = json ? vitestSummary(json) : undefined;
         steps.push(
           stepRecord(run, {
+            ...(run.ok ? {} : { output: run.output }),
             explained: Object.values(summary ?? {}).some(
               (entry) => entry.failed > 0
             )

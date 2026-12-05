@@ -84,18 +84,34 @@ describe("lazy feature controllers", () => {
   });
 
   it("forwards events only after authoring has been initialized", async () => {
+    const pendingModule = deferred<ReturnType<typeof authoringModule>>();
+    const loaded = authoringController();
+    const loadModule = vi.fn(() => pendingModule.promise);
     const authoring = useLazySubagentAuthoringController({
-      api: () => undefined
+      api: () => undefined,
+      loadModule
     });
     const event = {
       type: "unrelated-test-event"
     } as unknown as SystemEventEnvelope;
 
     authoring.handleEvent(event);
-    const controller = await authoring.ensureLoaded();
-    const handleEvent = vi.spyOn(controller, "handleEvent");
+    expect(loadModule).not.toHaveBeenCalled();
+    expect(loaded.handleEvent).not.toHaveBeenCalled();
+
+    const loading = authoring.ensureLoaded();
     authoring.handleEvent(event);
-    expect(handleEvent).toHaveBeenCalledWith(event);
+    expect(loaded.handleEvent).not.toHaveBeenCalled();
+
+    pendingModule.resolve(authoringModule(loaded));
+    expect(await loading).toBe(loaded);
+    authoring.handleEvent(event);
+    expect(loaded.handleEvent).toHaveBeenCalledOnce();
+    expect(loaded.handleEvent).toHaveBeenCalledWith(event);
+
+    authoring.dispose();
+    authoring.handleEvent(event);
+    expect(loaded.handleEvent).toHaveBeenCalledOnce();
   });
 
   it("disposes a late analysis controller and can reactivate with a new generation", async () => {

@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   cacheConversationAgent,
+  conversationAgentKey,
   selectConversationAgentForRun
 } from "./conversation-agent-rebuild";
+import {
+  materialWorkspace,
+  profile
+} from "./library-agent-tools/library-tools.test-support";
 
 function cachedAgent(isStreaming = false) {
   return { state: { isStreaming } };
@@ -38,10 +43,7 @@ describe("conversation agent rebuild", () => {
   });
 });
 
-it("reuses the domain conversation after changing library focus", async () => {
-  const { conversationAgentKey } = await import("./conversation-agent-rebuild");
-  const { materialWorkspace, profile } =
-    await import("./library-agent-tools/library-tools.test-support");
+it("reuses the domain conversation after changing library focus", () => {
   const input = {
     runId: "run",
     sessionId: "session",

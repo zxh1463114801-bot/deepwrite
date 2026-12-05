@@ -281,7 +281,8 @@ export const checkCommands = {
       output: {
         areas:
           "frontend / backend / tooling 各有 lint、tests（前两者还有 typecheck）；repo 有 format、boundary、i18n、features、rules",
-        steps: "每步 ok、command、耗时，失败时附 exitCode 和输出末尾",
+        steps:
+          "每步 ok、command、耗时，失败时附 exitCode 和必要的输出末尾；测试失败另附完整 output",
         durationMs: "总耗时"
       },
       errors: {},

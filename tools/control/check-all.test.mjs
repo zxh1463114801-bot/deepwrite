@@ -1,14 +1,24 @@
+import { spawn } from "node:child_process";
+import { EventEmitter } from "node:events";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  ALL_STEPS,
   areaOf,
   eslintFindings,
   gitIgnoredGlobs,
   parsePrettierOutput,
   parseTscOutput,
+  runAllChecks,
   vitestSummary
 } from "./lib/check-all.mjs";
 import { REPO_ROOT } from "./lib/paths.mjs";
+
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal()),
+  spawn: vi.fn()
+}));
 
 describe("check all", () => {
   it("sorts paths into frontend, backend and tooling", () => {
@@ -115,4 +125,69 @@ describe("check all", () => {
       findings: []
     });
   });
+
+  it.each(["failed", "passed"])(
+    "keeps complete process diagnostics only for a %s test run",
+    async (status) => {
+      const stdout = [
+        "Test timed out in 5000ms.",
+        ...Array.from({ length: 45 }, (_, index) => `diagnostic ${index}`)
+      ].join("\n");
+      const stderr = "\nAdditional test failure details\n";
+      vi.mocked(spawn).mockImplementationOnce((_command, args) => {
+        const child = new EventEmitter();
+        child.stdout = new EventEmitter();
+        child.stderr = new EventEmitter();
+        const outputFile = args
+          .find((arg) => arg.startsWith("--outputFile.json="))
+          .slice("--outputFile.json=".length);
+        writeFileSync(
+          outputFile,
+          JSON.stringify({
+            testResults: [
+              {
+                name: join(REPO_ROOT, "packages/example.test.ts"),
+                status,
+                assertionResults: [
+                  {
+                    fullName: "example loads",
+                    status,
+                    failureMessages:
+                      status === "failed" ? ["Error: STACK_TRACE_ERROR"] : []
+                  }
+                ]
+              }
+            ]
+          })
+        );
+        queueMicrotask(() => {
+          child.stdout.emit("data", Buffer.from(stdout));
+          child.stderr.emit("data", Buffer.from(stderr));
+          child.emit("close", status === "failed" ? 1 : 0);
+        });
+        return child;
+      });
+
+      const result = await runAllChecks({
+        skip: new Set(ALL_STEPS.filter((step) => step !== "tests"))
+      });
+
+      expect(result.ok).toBe(status === "passed");
+      expect(result.data.areas.backend.tests).toMatchObject({
+        files: 1,
+        tests: 1,
+        failed: status === "failed" ? 1 : 0
+      });
+      const step = result.data.steps.find((entry) => entry.step === "tests");
+      if (status === "failed") {
+        expect(step.exitCode).toBe(1);
+        expect(step.output).toBe(stdout + stderr);
+        expect(result.data.areas.backend.tests.findings[0].message).toBe(
+          "Error: STACK_TRACE_ERROR"
+        );
+      } else {
+        expect(step).not.toHaveProperty("output");
+      }
+    }
+  );
 });

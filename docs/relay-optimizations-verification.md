@@ -44,13 +44,15 @@ node tools/control/cli.mjs check changed
 
 ## 本次全仓检查与既有基线
 
-修复版重新执行 `check all`，耗时1157.157秒，结果仍为 `ok:false`，没有跳过检查：
+边界修复后首次执行 `check all`，耗时 1157.157 秒，结果为 `ok:false`，未跳过检查步骤：
 
 - 格式、lint、5 个类型工程、分层、文案、功能地图及仓库规则全部通过，格式问题为0。
 - 7,387 个参考源码测试中仍有2项首次失败，位于 `apps/desktop/src/renderer/src/composables/useLazyFeatureControllers.test.ts` 和 `packages/pi-runtime-adapter/src/conversation-agent-rebuild.test.ts`。
 - 两个文件与修复基线4b97509c无差异，且与上一轮失败位置一致；本轮单独重跑9项全部通过。单独通过不改变全仓首次运行失败的结果。
 
 上轮实施工作区记录过4,063项格式差异；这不是本轮修复工作区的检查结果。本次没有批量格式化或改写这些无关文件。验证文档及最终清单另经范围检查。
+
+后续修复把两项测试的重型依赖加载移出测试计时，并让 `check all` 在测试失败时保留完整进程输出。重新运行 `node tools/control/cli.mjs check all --stream`，耗时 1062.595 秒，返回 `ok:true`。全部检查步骤通过，1,069 个测试文件共 7,370 项通过、19 项跳过、0 项失败，包括新增的两项诊断回归。此轮变更仅涉及参考源码的测试、检查工具及其说明，运行包仍使用上文的 ASAR。
 
 ## 适用边界
 
