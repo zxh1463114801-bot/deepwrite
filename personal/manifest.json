@@ -2358,18 +2358,54 @@
     "nativeMcpTools": 39,
     "isolatedElectron": [
       "relay-electron-smoke-EP7pJw/result.json",
-      "electron-smoke-HT7oFM/result.json"
+      "electron-smoke-HT7oFM/result.json",
+      "electron-smoke-0deRKn/result.json"
     ],
     "mainModuleSyntax": true,
     "referenceSourceCheck": {
       "report": "check-all.log",
       "ok": false,
-      "details": "See publicReport for the current full-repository check result."
+      "durationMs": 1157157,
+      "formatProblems": 0,
+      "lintPassed": true,
+      "typecheckProjectsPassed": 5,
+      "tests": 7387,
+      "initialFailedTests": 2,
+      "unchangedFailureFiles": [
+        "apps/desktop/src/renderer/src/composables/useLazyFeatureControllers.test.ts",
+        "packages/pi-runtime-adapter/src/conversation-agent-rebuild.test.ts"
+      ],
+      "isolatedRetry": {
+        "passed": 9,
+        "failed": 0,
+        "report": "reference-retry.log"
+      }
     },
     "publicReport": "docs/relay-optimizations-verification.md",
     "realModelProvidersTested": false,
     "browserAutomationTested": false,
-    "installedBaselinePreserved": true
+    "installedBaselinePreserved": true,
+    "packageTests": {
+      "passed": 2,
+      "failed": 0,
+      "report": "package-tests.log"
+    },
+    "packageFiles": 93,
+    "rebuildFiles": 507,
+    "scopedCheck": {
+      "ok": true,
+      "files": 15,
+      "durationMs": 314612,
+      "stagedDurationMs": 205884,
+      "report": "commit-code.log"
+    },
+    "installedRuntime": {
+      "verified": true,
+      "version": "1.9.5-personal.dw-mcp.20261205.2",
+      "sha256": "6e5af81748f6c9464e3e43a84ad66f63a1790a38701c797937848d9a134f78dd",
+      "nativeMcpTools": 39,
+      "rendererReady": true
+    }
   },
   "sourceNote": "The public TypeScript reference remains 1.9.2; the authoritative 1.9.5 baseline is the supplied official Windows installer. Personal changes are validated compiled overlays and plugins.",
   "previousReleaseVerification": {
